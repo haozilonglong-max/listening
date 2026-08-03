@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>同题连听 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,650&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1c2430;
+      --paper: #f2f0ea;
+      --card: #fffcf6;
+      --line: rgba(28, 36, 48, 0.12);
+      --sea: #245b6b;
+      --sea-deep: #163843;
+      --clay: #c45e3a;
+      --gold: #b8893d;
+      --sage: #4f6f52;
+      --fog: #d9e3e6;
+      --font-ui: 'DM Sans', system-ui, sans-serif;
+      --font-display: 'Newsreader', Georgia, serif;
+      --shadow: 0 18px 44px rgba(28, 36, 48, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 480px at 0% -10%, #cfe0e4 0%, transparent 55%),
+        radial-gradient(800px 420px at 100% 0%, #ead7c4 0%, transparent 50%),
+        linear-gradient(165deg, #ebe7df 0%, #dce6e8 48%, #f0ebe3 100%);
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(28,36,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(28,36,48,.62);
+      background: rgba(255,252,246,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f7f5ef 0%, #ebe8e0 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(28,36,48,.48);
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sweep {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(28,36,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(28,36,48,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(28,36,48,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--sea);
+      color: #f4fbfc;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.05); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--sea-deep);
+      border: 1px solid rgba(36,91,107,.28);
+    }
+    .cta.clay { background: var(--clay); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.sea { background: #e5eef1; border-color: rgba(36,91,107,.18); }
+    .panel.warn { background: #f6ecd8; border-color: rgba(184,137,61,.28); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--fog);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip.topic { background: #ead7c4; color: #6a3f18; }
+    .chip.on { background: var(--sea); color: white; }
+    .chip.ghost { background: rgba(28,36,48,.06); }
+    .hero {
+      background:
+        linear-gradient(150deg, #163843 0%, #245b6b 72%),
+        radial-gradient(280px 140px at 100% 0%, rgba(234,215,196,.35), transparent 60%);
+      color: #f4fbfc;
+      border-radius: 24px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 14px 34px rgba(22,56,67,.28);
+    }
+    .hero h2 {
+      margin: 6px 0;
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      line-height: 1.2;
+    }
+    .slogan {
+      margin: 0;
+      opacity: .9;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .day-cell {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 10px;
+      color: rgba(244,251,252,.85);
+      cursor: pointer;
+      padding: 2px;
+    }
+    .day-cell strong { font-size: 12px; font-weight: 700; }
+    .day-cell.done { background: rgba(79,111,82,.85); border-color: transparent; }
+    .day-cell.today {
+      background: var(--clay);
+      border-color: transparent;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.35);
+    }
+    .day-cell.locked { opacity: .45; cursor: default; }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .steps i {
+      display: block;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(28,36,48,.1);
+    }
+    .steps i.on { background: linear-gradient(90deg, var(--sea), #4f8b9a); }
+    .wave {
+      height: 110px;
+      border-radius: 18px;
+      background:
+        linear-gradient(180deg, rgba(36,91,107,.1), rgba(36,91,107,.02)),
+        repeating-linear-gradient(90deg, transparent 0 9px, rgba(36,91,107,.15) 9px 11px);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .wave.live::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(196,94,58,.18), transparent);
+      animation: sweep 1.4s linear infinite;
+    }
+    .choice, .check {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 600;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .choice:hover, .check:hover { border-color: rgba(36,91,107,.4); }
+    .choice.on, .check.on {
+      border-color: var(--sea);
+      background: #e5eef1;
+      color: var(--sea-deep);
+    }
+    .check .box {
+      width: 18px; height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid rgba(28,36,48,.25);
+      flex: 0 0 auto;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+    }
+    .check.on .box {
+      background: var(--sea);
+      border-color: var(--sea);
+      color: white;
+    }
+    .pill {
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: rgba(28,36,48,.06);
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .pill.on { background: var(--sea); color: white; }
+    .slider-wrap { padding: 4px 0 8px; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--sea);
+    }
+    .big-num {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      color: var(--sea-deep);
+    }
+    .transcript {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      line-height: 1.65;
+      font-size: 14px;
+    }
+    .hl {
+      background: #ead7c4;
+      color: #6a3f18;
+      font-weight: 700;
+      padding: 0 3px;
+      border-radius: 4px;
+    }
+    .curve {
+      width: 100%;
+      height: 120px;
+      display: block;
+    }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,246,.78);
+      backdrop-filter: blur(8px);
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(28,36,48,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--sea-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(28,36,48,.5); line-height: 1.4; }
+    .cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      min-height: 80px;
+    }
+    .cloud span {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(28,36,48,.06);
+      color: rgba(28,36,48,.4);
+      font-weight: 600;
+      transition: .2s ease;
+    }
+    .cloud span.lit {
+      background: #ead7c4;
+      color: #6a3f18;
+      transform: scale(1.05);
+    }
+    .topic-pick {
+      width: 100%;
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    .topic-pick.on { border-color: var(--sea); background: #e5eef1; }
+    .genre-tag {
+      font-size: 11px;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: rgba(28,36,48,.5);
+      font-weight: 700;
+    }
+    .diff-badge {
+      display: inline-flex;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(196,94,58,.12);
+      color: var(--clay);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>同题连听</h1>
+      <p>话题簇泛听原型 · 话题要窄，声音要宽 · i−1</p>
+    </div>
+    <div class="hint">双击打开即可 · 无需安装。建议 Chrome。原型音频为语音合成（正式版用真实多来源语料）。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- HOME -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">同题连听</div>
+          <div class="muted tiny">本周话题簇 · 完成 5/7 即达标</div>
+        </div>
+
+        <div class="hero">
+          <div class="tiny" style="opacity:.75;letter-spacing:.08em;text-transform:uppercase">本周话题</div>
+          <h2>睡眠 Sleep</h2>
+          <p class="slogan">难度不递增，体裁递变。周一听不懂的，周五要能感觉到懂了。</p>
+          <div class="week-grid" id="week-grid"></div>
+          <div class="row between" style="margin-top:12px">
+            <span class="tiny" style="opacity:.8">连周数 3 · 跳过周不计零</span>
+            <span class="tiny" style="opacity:.8">口音 ≥4 种</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="row between">
+            <div class="tiny muted">簇内理解率曲线</div>
+            <span class="diff-badge" id="slope-badge">目标斜率 >25pt</span>
+          </div>
+          <svg class="curve" id="curve" viewBox="0 0 320 120" aria-label="理解率曲线"></svg>
+          <div class="note">平直 = narrow listening 未生效，应回查话题词复现，而非改界面。</div>
+        </div>
+
+        <div class="panel sea">
+          <div class="tiny muted">本周话题词（8–12）· 每词 ≥4 次复现</div>
+          <div class="row wrap" style="margin-top:8px" id="lexicon"></div>
+        </div>
+
+        <button class="cta clay" type="button" id="go-today">继续今日 · D3 播客对谈</button>
+        <button class="cta secondary" type="button" id="go-sunday">周日闭环 · 口头总结</button>
+        <button class="linkish" type="button" id="go-pick">选下周话题 →</button>
+      </section>
+
+      <!-- PICK NEXT WEEK -->
+      <section class="screen" id="s-pick">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>选下周话题</strong>
+          <span class="tiny muted">自主性</span>
+        </div>
+        <div class="panel warn tiny">每周日三选一。选择本身产生兴趣数据，反哺推荐。</div>
+        <div class="stack" id="topic-options"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="confirm-topic" disabled>锁定下周话题</button>
+        </div>
+      </section>
+
+      <!-- STEP 1 PREDICT -->
+      <section class="screen" id="s-predict">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>预测</strong>
+          <span class="tiny muted">1/4</span>
+        </div>
+        <div class="steps"><i class="on"></i><i></i><i></i><i></i></div>
+        <div class="genre-tag" id="p-genre">D3 · 播客对谈</div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.35rem" id="p-title"></h2>
+        <p class="muted" id="p-bg" style="margin:0;line-height:1.5"></p>
+        <div class="panel">
+          <div class="tiny muted">你猜会提到哪些？（多选，无对错）</div>
+        </div>
+        <div class="stack" id="predict-opts"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-listen" disabled>开始首听（不可暂停）</button>
+        </div>
+      </section>
+
+      <!-- STEP 2 LISTEN -->
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <span class="tiny muted">首听中</span>
+          <strong>真实条件</strong>
+          <span class="tiny muted">2/4</span>
+        </div>
+        <div class="steps"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <div class="panel warn tiny">无字幕 · 不可暂停 · 不可回退。可暂停的泛听会退化成精听。</div>
+        <div class="wave" id="listen-wave"><span class="muted" id="listen-t">准备播放…</span></div>
+        <div class="row between">
+          <span class="chip" id="listen-accent">口音 · GA + 澳</span>
+          <span class="chip ghost" id="listen-len">约 2 分钟</span>
+        </div>
+        <div class="note" id="listen-lock">播放开始后控件锁定，直至结束。</div>
+        <div class="footer">
+          <button class="cta" type="button" id="start-listen">▶ 开始完整播放</button>
+        </div>
+      </section>
+
+      <!-- STEP 3 CHECK -->
+      <section class="screen" id="s-check">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>理解核对</strong>
+          <span class="tiny muted">3/4</span>
+        </div>
+        <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div>
+
+        <div class="panel">
+          <div class="row between">
+            <span class="tiny muted">自评理解率（主观）</span>
+            <strong id="self-val">60%</strong>
+          </div>
+          <div class="slider-wrap">
+            <input type="range" id="self-slider" min="0" max="100" value="60" />
+          </div>
+        </div>
+
+        <div class="panel sea">
+          <div class="tiny muted">覆盖核对（客观）· 含 2 个干扰项</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display)">我听到了哪些？</p>
+        </div>
+        <div class="stack" id="cover-opts"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="submit-check">提交核对</button>
+        </div>
+      </section>
+
+      <!-- CHECK RESULT + STEP 4 OPTIONAL -->
+      <section class="screen" id="s-after">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>今日结果</strong>
+          <span class="tiny muted">打卡已记</span>
+        </div>
+        <div class="panel">
+          <div class="row between">
+            <div>
+              <div class="tiny muted">覆盖得分</div>
+              <div class="big-num" id="cover-score">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="tiny muted">自评 − 实测</div>
+              <div class="big-num" id="gap-score" style="font-size:1.5rem">—</div>
+            </div>
+          </div>
+          <div class="note" id="gap-note">差值本身是元认知校准数据。</div>
+        </div>
+        <div class="panel warn">
+          <div class="tiny muted">Step 4 可选 · 复听 + 文本</div>
+          <p style="margin:6px 0 0;font-size:14px;line-height:1.45">
+            完成复听区分「打卡型」与「学习型」。文本高亮本周话题词。
+          </p>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="do-relisten">复听带文本（约 90 秒）</button>
+          <button class="cta secondary" type="button" data-home>先这样，回到本周</button>
+        </div>
+      </section>
+
+      <!-- STEP 4 RELISTEN -->
+      <section class="screen" id="s-relisten">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>复听 + 文本</strong>
+          <span class="tiny muted">4/4</span>
+        </div>
+        <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <button class="pill on" type="button" id="re-play">▶ 播放（可对照文本）</button>
+        <div class="transcript" id="transcript"></div>
+        <div class="row wrap" id="re-lexicon"></div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>完成今日学习</button>
+        </div>
+      </section>
+
+      <!-- SUNDAY -->
+      <section class="screen" id="s-sunday">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>周日口头总结</strong>
+          <span class="tiny muted">60 秒</span>
+        </div>
+        <div class="panel sea">
+          <div class="tiny muted">脚手架 · 只用 3 个话题词</div>
+          <div class="row wrap" style="margin-top:8px">
+            <span class="chip topic">circadian</span>
+            <span class="chip topic">deep sleep</span>
+            <span class="chip topic">sleep debt</span>
+          </div>
+        </div>
+        <div class="panel warn tiny">不评发音 / 语法 / 口音。只看话题词覆盖、要点覆盖、流利度。</div>
+        <div class="wave" id="sun-wave"><span class="muted" id="sun-t">按住说话，用英语总结本周</span></div>
+        <button class="cta clay" type="button" id="sun-record">按住口述 · 松手结束</button>
+        <div class="panel">
+          <div class="tiny muted">本周话题词云 · 说出的点亮</div>
+          <div class="cloud" id="word-cloud"></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="sun-finish" disabled>生成词云并结束本周</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">本周</span>
+        <span>曲线</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const LEXICON = [
+        'sleep', 'circadian', 'melatonin', 'deep sleep', 'REM',
+        'insomnia', 'sleep debt', 'napping', 'blue light', 'caffeine'
+      ];
+
+      const WEEK = {
+        topic: '睡眠 Sleep',
+        days: [
+          {
+            id: 'D1', genre: '新闻播报', accent: 'GA', len: '75s',
+            title: '晚间新闻：成年人睡眠债在上升',
+            bg: '一条关于现代人睡眠不足的短新闻播报。',
+            status: 'done', coverScore: 42, selfScore: 55,
+            text: 'Health officials say many adults are carrying a growing sleep debt. Late caffeine and blue light from screens are pushing circadian rhythms later, cutting into deep sleep.'
+          },
+          {
+            id: 'D2', genre: '纪录片旁白', accent: 'RP', len: '110s',
+            title: '身体时钟：昼夜节律如何运行',
+            bg: '纪录片旁白，解释 circadian rhythm 与 melatonin。',
+            status: 'done', coverScore: 58, selfScore: 50,
+            text: 'Inside the brain, a circadian clock times the rise of melatonin. As night deepens, the body moves into deep sleep, then cycles through REM. Miss those stages and sleep debt builds quietly.'
+          },
+          {
+            id: 'D3', genre: '播客对谈', accent: 'GA + 澳', len: '约 2 分钟',
+            title: '两个人吐槽：到底要不要午睡？',
+            bg: '播客双人对谈，有重叠与填充词，聊 napping 与 insomnia。',
+            status: 'today',
+            predictOptions: ['午睡会不会影响夜间睡眠', '咖啡因半衰期', '褪黑素补充剂怎么买', '时差与昼夜节律'],
+            audio:
+              "A: So I've been napping after lunch and then I get insomnia at midnight, which is just great. B: Yeah nah, that sleep debt thing is sneaky. A short nap can help, but if it steals your deep sleep later, you're stuffed. A: And I'm still on caffeine at four. B: Mate, blue light plus caffeine is a circadian nightmare.",
+            points: [
+              { t: '午睡可能影响夜间入睡', real: true },
+              { t: '睡眠债会悄悄累积', real: true },
+              { t: '咖啡因叠加蓝光扰乱节律', real: true },
+              { t: '短午睡有时仍有帮助', real: true },
+              { t: '必须每天睡满十小时', real: false },
+              { t: '失眠只和遗传有关', real: false }
+            ],
+            text: "A: So I've been napping after lunch and then I get insomnia at midnight, which is just great. B: Yeah nah, that sleep debt thing is sneaky. A short nap can help, but if it steals your deep sleep later, you're stuffed. A: And I'm still on caffeine at four. B: Mate, blue light plus caffeine is a circadian nightmare."
+          },
+          {
+            id: 'D4', genre: '街头采访', accent: '混合口音', len: '80s',
+            title: '街上问：你昨晚睡了几小时？',
+            bg: '多说话人街采，口音杂、非流利。',
+            status: 'locked', coverScore: null
+          },
+          {
+            id: 'D5', genre: 'TED片段', accent: '任意', len: '约 2.5 分钟',
+            title: '反直觉：八小时睡眠是营销神话？',
+            bg: '演讲片段，带修辞与情绪，观点冲突抗厌倦。',
+            status: 'locked', coverScore: null
+          },
+          {
+            id: 'D6', genre: '课堂讲座', accent: '学术非母语教师', len: '约 2.5 分钟',
+            title: '睡眠剥夺与记忆巩固',
+            bg: '学术语域；语速低于 D5，允许直接进文本。',
+            status: 'locked', coverScore: null
+          },
+          {
+            id: 'D7', genre: '电话/会议', accent: '电话音质', len: '70s',
+            title: '远程会：项目延期因为全员睡眠债',
+            bg: '低保真、有噪音与打断——压力测试。',
+            status: 'locked', coverScore: null
+          }
+        ]
+      };
+
+      const NEXT_TOPICS = [
+        { id: 'ai', title: '人工智能', desc: '产品吐槽 → 机器学习伦理研讨' },
+        { id: 'climate', title: '气候', desc: '极端天气报道 → 碳循环讲座' },
+        { id: 'inflate', title: '通货膨胀', desc: '物价采访 → 宏观经济学片段' }
+      ];
+
+      const state = {
+        screen: 'home',
+        day: WEEK.days[2],
+        predict: {},
+        cover: {},
+        self: 60,
+        listening: false,
+        coverScore: null,
+        relistenDone: false,
+        pickedTopic: null,
+        sundaySaid: {},
+        recording: false
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US|en-AU|en-GB/i.test(v.lang) && /Google|Samantha|Karen|Daniel/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) { onend && onend(); return; }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 0.98;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        state.screen = name;
+        stopSpeak();
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          pick: 's-pick',
+          predict: 's-predict',
+          listen: 's-listen',
+          check: 's-check',
+          after: 's-after',
+          relisten: 's-relisten',
+          sunday: 's-sunday'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') renderHome();
+        if (name === 'pick') renderPick();
+        if (name === 'predict') renderPredict();
+        if (name === 'check') renderCheck();
+        if (name === 'after') renderAfter();
+        if (name === 'relisten') renderRelisten();
+        if (name === 'sunday') renderSunday();
+      }
+
+      function renderHome() {
+        const grid = $('#week-grid');
+        grid.innerHTML = WEEK.days
+          .map((d) => {
+            const cls =
+              d.status === 'done' ? 'done' : d.status === 'today' ? 'today' : 'locked';
+            return (
+              '<button type="button" class="day-cell ' +
+              cls +
+              '" data-day="' +
+              d.id +
+              '"><strong>' +
+              d.id +
+              '</strong><span>' +
+              (d.status === 'done' && d.coverScore != null ? d.coverScore + '%' : d.genre.slice(0, 2)) +
+              '</span></button>'
+            );
+          })
+          .join('');
+        $$('#week-grid [data-day]').forEach((btn) => {
+          btn.onclick = () => {
+            const d = WEEK.days.find((x) => x.id === btn.dataset.day);
+            if (!d || d.status === 'locked') return;
+            state.day = d;
+            if (d.status === 'today' || d.id === 'D3') startDay();
+            else alert(d.id + ' 已完成 · 覆盖 ' + d.coverScore + '%（原型仅演示今日 D3）');
+          };
+        });
+
+        $('#lexicon').innerHTML = LEXICON.map((w) => '<span class="chip topic">' + w + '</span>').join('');
+        drawCurve();
+      }
+
+      function drawCurve() {
+        const svg = $('#curve');
+        const scores = WEEK.days.map((d) => (d.coverScore != null ? d.coverScore : null));
+        // include live D3 if finished
+        if (state.coverScore != null) scores[2] = state.coverScore;
+        const pts = scores
+          .map((s, i) => (s == null ? null : { x: 24 + i * 45, y: 100 - s * 0.85 }))
+          .filter(Boolean);
+        let path = '';
+        pts.forEach((p, i) => {
+          path += (i === 0 ? 'M' : 'L') + p.x + ',' + p.y + ' ';
+        });
+        // target ghost curve
+        const ghost = [40, 52, 68, 78, 82, 80, 72]
+          .map((s, i) => (24 + i * 45) + ',' + (100 - s * 0.85))
+          .join(' ');
+        svg.innerHTML =
+          '<polyline points="' +
+          ghost +
+          '" fill="none" stroke="rgba(28,36,48,.15)" stroke-dasharray="4 4" stroke-width="2" />' +
+          (path
+            ? '<path d="' +
+              path +
+              '" fill="none" stroke="#245b6b" stroke-width="2.5" />' +
+              pts
+                .map(
+                  (p) =>
+                    '<circle cx="' +
+                    p.x +
+                    '" cy="' +
+                    p.y +
+                    '" r="4" fill="#c45e3a" />',
+                )
+                .join('')
+            : '') +
+          '<text x="24" y="14" font-size="10" fill="rgba(28,36,48,.45)">理解率</text>' +
+          WEEK.days
+            .map(
+              (d, i) =>
+                '<text x="' +
+                (24 + i * 45) +
+                '" y="116" text-anchor="middle" font-size="9" fill="rgba(28,36,48,.45)">' +
+                d.id +
+                '</text>',
+            )
+            .join('');
+
+        if (scores[0] != null && scores[2] != null) {
+          const slope = scores[2] - scores[0];
+          $('#slope-badge').textContent =
+            'D1→今日 ' + (slope >= 0 ? '+' : '') + slope + 'pt';
+        }
+      }
+
+      function startDay() {
+        state.predict = {};
+        state.cover = {};
+        state.self = 60;
+        state.coverScore = null;
+        state.relistenDone = false;
+        show('predict');
+      }
+
+      function renderPredict() {
+        const d = state.day;
+        $('#p-genre').textContent = d.id + ' · ' + d.genre;
+        $('#p-title').textContent = d.title;
+        $('#p-bg').textContent = d.bg;
+        $('#predict-opts').innerHTML = (d.predictOptions || [])
+          .map((t, i) => {
+            const on = state.predict[i] ? ' on' : '';
+            return (
+              '<button type="button" class="choice' +
+              on +
+              '" data-pi="' +
+              i +
+              '">' +
+              t +
+              '</button>'
+            );
+          })
+          .join('');
+        $$('#predict-opts .choice').forEach((btn) => {
+          btn.onclick = () => {
+            const i = btn.dataset.pi;
+            state.predict[i] = !state.predict[i];
+            renderPredict();
+          };
+        });
+        const any = Object.values(state.predict).some(Boolean);
+        $('#to-listen').disabled = !any;
+      }
+
+      function renderCheck() {
+        $('#self-slider').value = state.self;
+        $('#self-val').textContent = state.self + '%';
+        $('#cover-opts').innerHTML = state.day.points
+          .map((p, i) => {
+            const on = state.cover[i] ? ' on' : '';
+            return (
+              '<button type="button" class="check' +
+              on +
+              '" data-ci="' +
+              i +
+              '"><span class="box">' +
+              (state.cover[i] ? '✓' : '') +
+              '</span><span>' +
+              p.t +
+              '</span></button>'
+            );
+          })
+          .join('');
+        $$('#cover-opts .check').forEach((btn) => {
+          btn.onclick = () => {
+            const i = btn.dataset.ci;
+            state.cover[i] = !state.cover[i];
+            renderCheck();
+          };
+        });
+      }
+
+      function scoreCover() {
+        const points = state.day.points;
+        let hit = 0;
+        let realTotal = 0;
+        let falsePos = 0;
+        points.forEach((p, i) => {
+          if (p.real) realTotal += 1;
+          if (state.cover[i]) {
+            if (p.real) hit += 1;
+            else falsePos += 1;
+          }
+        });
+        // distractors deduct
+        const raw = (hit / realTotal) * 100 - falsePos * 12;
+        return Math.max(0, Math.min(100, Math.round(raw)));
+      }
+
+      function renderAfter() {
+        const score = state.coverScore;
+        const gap = Math.abs(state.self - score);
+        $('#cover-score').textContent = score + '%';
+        $('#gap-score').textContent = gap + 'pt';
+        if (state.self - score > 15) {
+          $('#gap-note').textContent = '你偏高估自己的听懂程度——需要更多校准训练。';
+        } else if (score - state.self > 15) {
+          $('#gap-note').textContent = '你低估了自己——信心干预比加难度更重要。';
+        } else {
+          $('#gap-note').textContent = '自评与实测接近，元认知校准良好。';
+        }
+        // persist into week curve
+        state.day.coverScore = score;
+        state.day.selfScore = state.self;
+        state.day.status = 'done';
+        // unlock next for demo feel
+        const idx = WEEK.days.findIndex((d) => d.id === state.day.id);
+        if (WEEK.days[idx + 1] && WEEK.days[idx + 1].status === 'locked') {
+          WEEK.days[idx + 1].status = 'today';
+        }
+      }
+
+      function highlightTranscript(text) {
+        let html = escapeHtml(text);
+        // longer phrases first
+        const words = [...LEXICON].sort((a, b) => b.length - a.length);
+        words.forEach((w) => {
+          const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+          html = html.replace(re, '<span class="hl">$1</span>');
+        });
+        return html;
+      }
+
+      function renderRelisten() {
+        $('#transcript').innerHTML = highlightTranscript(state.day.text || state.day.audio);
+        $('#re-lexicon').innerHTML = LEXICON.map((w) => '<span class="chip topic">' + w + '</span>').join('');
+      }
+
+      function renderPick() {
+        $('#topic-options').innerHTML = NEXT_TOPICS.map((t) => {
+          const on = state.pickedTopic === t.id ? ' on' : '';
+          return (
+            '<button type="button" class="topic-pick' +
+            on +
+            '" data-tid="' +
+            t.id +
+            '"><strong>' +
+            t.title +
+            '</strong><div class="tiny muted" style="margin-top:4px">' +
+            t.desc +
+            '</div></button>'
+          );
+        }).join('');
+        $$('#topic-options .topic-pick').forEach((btn) => {
+          btn.onclick = () => {
+            state.pickedTopic = btn.dataset.tid;
+            renderPick();
+            $('#confirm-topic').disabled = false;
+          };
+        });
+      }
+
+      function renderSunday() {
+        $('#word-cloud').innerHTML = LEXICON.map((w) => {
+          const lit = state.sundaySaid[w] ? ' lit' : '';
+          return '<span class="' + lit + '" data-w="' + w + '">' + w + '</span>';
+        }).join('');
+        $('#sun-finish').disabled = !Object.keys(state.sundaySaid).length;
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#go-today').onclick = () => {
+        state.day = WEEK.days.find((d) => d.status === 'today') || WEEK.days[2];
+        startDay();
+      };
+      $('#go-sunday').onclick = () => show('sunday');
+      $('#go-pick').onclick = () => show('pick');
+      $('#confirm-topic').onclick = () => {
+        const t = NEXT_TOPICS.find((x) => x.id === state.pickedTopic);
+        alert('已锁定下周话题：' + t.title + '\n（生活层→学术层将在同一簇内跨越）');
+        show('home');
+      };
+      $('#to-listen').onclick = () => {
+        $('#listen-accent').textContent = '口音 · ' + state.day.accent;
+        $('#listen-len').textContent = state.day.len;
+        $('#listen-t').textContent = '点击下方开始 · 开始后不可暂停';
+        $('#start-listen').disabled = false;
+        $('#start-listen').textContent = '▶ 开始完整播放';
+        show('listen');
+      };
+
+      $('#start-listen').onclick = () => {
+        if (state.listening) return;
+        state.listening = true;
+        $('#start-listen').disabled = true;
+        $('#start-listen').textContent = '播放中…控件已锁定';
+        $('#listen-wave').classList.add('live');
+        $('#listen-t').textContent = '首听进行中 · 无字幕';
+        $('#listen-lock').textContent = '模拟真实条件：不可暂停 / 不可回退';
+        speak(state.day.audio, 1.0, () => {
+          state.listening = false;
+          $('#listen-wave').classList.remove('live');
+          show('check');
+        });
+      };
+
+      $('#self-slider').oninput = (e) => {
+        state.self = Number(e.target.value);
+        $('#self-val').textContent = state.self + '%';
+      };
+
+      $('#submit-check').onclick = () => {
+        const any = Object.values(state.cover).some(Boolean);
+        if (!any) {
+          alert('请至少勾选你听到的要点（可含不确定项）。');
+          return;
+        }
+        state.coverScore = scoreCover();
+        show('after');
+      };
+
+      $('#do-relisten').onclick = () => show('relisten');
+
+      $('#re-play').onclick = () => {
+        state.relistenDone = true;
+        $('#re-play').textContent = '播放中…';
+        speak(state.day.audio || state.day.text, 0.95, () => {
+          $('#re-play').textContent = '▶ 再听一遍';
+        });
+      };
+
+      // Sunday record simulation
+      const sunBtn = $('#sun-record');
+      let sunTimer = null;
+      function sunStart() {
+        state.recording = true;
+        $('#sun-wave').classList.add('live');
+        $('#sun-t').textContent = '口述中…松手结束';
+        sunBtn.textContent = '录制中…';
+        // simulate ASR hits on release via random-ish lexicon match from a scripted summary
+      }
+      function sunEnd() {
+        if (!state.recording) return;
+        state.recording = false;
+        $('#sun-wave').classList.remove('live');
+        $('#sun-t').textContent = '已捕获口述（原型模拟 ASR）';
+        sunBtn.textContent = '按住口述 · 松手结束';
+        // Prototype: light words that appear in a canned learner summary
+        ['sleep', 'circadian', 'deep sleep', 'sleep debt', 'caffeine', 'napping'].forEach((w) => {
+          state.sundaySaid[w] = true;
+        });
+        renderSunday();
+      }
+      sunBtn.addEventListener('mousedown', sunStart);
+      sunBtn.addEventListener('mouseup', sunEnd);
+      sunBtn.addEventListener('mouseleave', sunEnd);
+      sunBtn.addEventListener('touchstart', (e) => { e.preventDefault(); sunStart(); }, { passive: false });
+      sunBtn.addEventListener('touchend', (e) => { e.preventDefault(); sunEnd(); }, { passive: false });
+
+      $('#sun-finish').onclick = () => {
+        alert('本周词云已生成。连周数 +1。\n下周可从三个候选话题中选择。');
+        show('pick');
+      };
+
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
