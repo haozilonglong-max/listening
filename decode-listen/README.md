@@ -2,32 +2,33 @@
 
 B1+ 轻量听力产品「方案一：10分钟解码」可交互 Web 原型。
 
+## 直接在浏览器打开（推荐）
+
+双击打开：
+
+- 本目录 [`prototype.html`](./prototype.html)
+- 或仓库根目录 [`../prototype.html`](../prototype.html)
+
+无需 `npm install`。建议 Chrome，并允许声音。
+
 ## 体验路径
 
 1. 首页今日卡 → 开始练习  
 2. 情境预告（可跳过）  
 3. 盲听抓意（整段语音合成，最多 2 次）  
 4. 声音解码（点高亮看「听到的 ↔ 写下的」+ 切片连听）  
-5. 跟读固化（按住计时，满 2 分钟打卡；可默跟/半卡）  
+5. 跟读固化（按住计时；原型 45 秒；可加速 / 半卡）  
 6. 打卡结算  
 
-音频使用浏览器 `speechSynthesis`（需允许声音；建议 Chrome）。
-
-## 本地运行
+## 可选：Vite 源码版
 
 ```bash
-cd decode-listen
 npm install
 npm run dev
 ```
 
-```bash
-npm run build
-npm run preview
-```
-
 ## 说明
 
-- 单课示例：职场 Standup（含弱读 / 连读 / 节奏三个解码点）  
-- 跟读步骤为体验向计时，不做真实 ASR 打分  
-- 手机宽度下全屏；桌面显示手机外框
+- 单课示例：职场 Standup（弱读 / 连读 / 节奏）  
+- 跟读只计时，不做 ASR  
+- 字体从 Google Fonts 加载；无网时仍可完整体验，仅回退系统字体
