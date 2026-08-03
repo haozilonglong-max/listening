@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>听力病历本 · 元认知图层原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1e2430;
+      --paper: #f1eee7;
+      --card: #fffcf7;
+      --line: rgba(30, 36, 48, 0.12);
+      --navy: #2c3d55;
+      --navy-deep: #1a2738;
+      --rose: #b5534a;
+      --sand: #e6d5bc;
+      --mint: #3f6d5e;
+      --amber: #b07d2a;
+      --font-ui: 'Outfit', system-ui, sans-serif;
+      --font-display: 'Literata', Georgia, serif;
+      --shadow: 0 18px 48px rgba(30, 36, 48, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 10% -10%, #d5dde8 0%, transparent 55%),
+        radial-gradient(700px 380px at 100% 0%, #e8d8c4 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7df 0%, #dde4ea 50%, #f0ebe4 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.5rem, 3vw, 1.9rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(30,36,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(30,36,48,.62);
+      background: rgba(255,252,247,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f6f3ec 0%, #ebe7df 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(30,36,48,.48);
+      position: relative;
+      z-index: 2;
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+      position: relative;
+      z-index: 2;
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(40%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.4rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(30,36,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(30,36,48,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(30,36,48,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--navy);
+      color: #f5f7fa;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.06); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--navy-deep);
+      border: 1px solid rgba(44,61,85,.28);
+    }
+    .cta.rose { background: var(--rose); }
+    .cta.mint { background: var(--mint); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.navy {
+      background: linear-gradient(145deg, #1a2738, #2c3d55);
+      color: #f5f7fa;
+      border: 0;
+    }
+    .panel.warn { background: #f5ead4; border-color: rgba(176,125,42,.28); }
+    .panel.mint { background: #e4efe9; border-color: rgba(63,109,94,.2); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--sand);
+      font-size: 12px;
+      font-weight: 600;
+      color: #6a4020;
+    }
+    .chip.ghost { background: rgba(30,36,48,.06); color: var(--ink); }
+    .chip.rose { background: rgba(181,83,74,.12); color: var(--rose); }
+    .chip.mint { background: rgba(63,109,94,.14); color: var(--mint); }
+    .host-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: left;
+      width: 100%;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .host-card:hover {
+      border-color: rgba(44,61,85,.4);
+      transform: translateY(-1px);
+    }
+    .host-card h3 {
+      margin: 4px 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+    }
+    .choice {
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .choice:hover { border-color: rgba(44,61,85,.4); }
+    .choice.on {
+      border-color: var(--navy);
+      background: #e8eef5;
+      color: var(--navy-deep);
+    }
+    .choice .code {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(30,36,48,.45);
+      margin-top: 4px;
+      letter-spacing: .04em;
+    }
+    .progress-q {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .progress-q i {
+      display: block;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(30,36,48,.1);
+    }
+    .progress-q i.on { background: linear-gradient(90deg, var(--navy), #5a7394); }
+    .progress-q.five { grid-template-columns: repeat(5, 1fr); }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 40px;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      margin: 7px 0;
+    }
+    .bar {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(30,36,48,.08);
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--navy), var(--rose));
+      border-radius: inherit;
+    }
+    .metric {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      color: var(--navy-deep);
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(26, 39, 56, 0.42);
+      z-index: 8;
+      display: none;
+      align-items: flex-end;
+      padding: 12px;
+    }
+    .overlay.show { display: flex; }
+    .sheet {
+      width: 100%;
+      max-height: 92%;
+      overflow: auto;
+      background: #fffcf7;
+      border-radius: 22px;
+      padding: 18px 16px 16px;
+      box-shadow: var(--shadow);
+      animation: sheetUp .35s cubic-bezier(.22,1,.36,1);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast {
+      position: absolute;
+      left: 16px; right: 16px; top: 52px;
+      background: var(--navy-deep);
+      color: #f5f7fa;
+      border-radius: 14px;
+      padding: 12px 14px;
+      z-index: 9;
+      display: none;
+      box-shadow: var(--shadow);
+      animation: up .28s ease;
+    }
+    .toast.show { display: block; }
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .compare > div {
+      background: rgba(255,255,255,.7);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid var(--line);
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,247,.78);
+      backdrop-filter: blur(8px);
+      position: relative;
+      z-index: 2;
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(30,36,48,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--navy-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(30,36,48,.5); line-height: 1.45; }
+    .rx {
+      border-left: 3px solid var(--rose);
+      padding-left: 10px;
+      margin: 6px 0;
+    }
+    .host-mock {
+      border-radius: 16px;
+      background: #e8eef5;
+      border: 1px dashed rgba(44,61,85,.25);
+      padding: 16px;
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>听力病历本</h1>
+      <p>元认知图层原型 · 不做独立入口 · 寄生在任务余温里</p>
+    </div>
+    <div class="hint">双击打开即可。先「完成一次宿主任务」，图层才会弹出。平均约每 3 次弹 1.3 次。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- DEMO HOME: host modules, no chart tab -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">学习矩阵</div>
+          <div class="muted tiny">病历本没有独立 Tab · 它只出现在任务之后</div>
+        </div>
+
+        <div class="panel navy">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">今日看见自己怎么听</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.25rem;line-height:1.35">
+            打卡定义：不是听了多少分钟，而是看见了自己怎么听。
+          </p>
+        </div>
+
+        <div class="tiny muted">模拟宿主模块（完成任务后触发图层）</div>
+        <button class="host-card" type="button" data-host="decode" data-trigger="high">
+          <div class="row between">
+            <span class="chip ghost">一分钟解码站</span>
+            <span class="chip rose">显著低于基线 · 必弹</span>
+          </div>
+          <h3>完成今日切片</h3>
+          <div class="tiny muted">缩合失败偏高 → 完整三问</div>
+        </button>
+        <button class="host-card" type="button" data-host="cluster" data-trigger="low">
+          <div class="row between">
+            <span class="chip ghost">同题连听</span>
+            <span class="chip mint">显著高于基线 · 必弹</span>
+          </div>
+          <h3>完成 D3 播客</h3>
+          <div class="tiny muted">成功也要归因 → 完整三问</div>
+        </button>
+        <button class="host-card" type="button" data-host="decode" data-trigger="normal">
+          <div class="row between">
+            <span class="chip ghost">节拍跟读</span>
+            <span class="chip ghost">常规 · ~30% 随机</span>
+          </div>
+          <h3>完成跟读</h3>
+          <div class="tiny muted">可能只弹 1 问，也可能跳过</div>
+        </button>
+        <button class="host-card" type="button" data-host="cluster" data-trigger="stage">
+          <div class="row between">
+            <span class="chip ghost">话题簇收官</span>
+            <span class="chip">阶段性 5 问</span>
+          </div>
+          <h3>完成本周睡眠簇</h3>
+          <div class="tiny muted">含自我效能对照 + 焦虑探测</div>
+        </button>
+
+        <div class="panel">
+          <div class="row between">
+            <div class="tiny muted">滚动病灶（只读预览）</div>
+            <button class="linkish" type="button" id="open-profile">查看画像 →</button>
+          </div>
+          <div class="bar-row"><span>DECODE</span><div class="bar"><i style="width:48%"></i></div><span>48%</span></div>
+          <div class="bar-row"><span>MEANING</span><div class="bar"><i style="width:21%"></i></div><span>21%</span></div>
+          <div class="bar-row"><span>ATTENTION</span><div class="bar"><i style="width:19%"></i></div><span>19%</span></div>
+          <div class="bar-row"><span>LEXIS</span><div class="bar"><i style="width:12%"></i></div><span>12%</span></div>
+        </div>
+        <button class="cta secondary" type="button" id="open-month">预览月度体检报告</button>
+        <button class="linkish" type="button" id="sim-nextday">模拟「次日策略回执」</button>
+      </section>
+
+      <!-- HOST TASK MOCK -->
+      <section class="screen" id="s-host">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong id="host-title">宿主任务</strong>
+          <span class="tiny muted">模拟</span>
+        </div>
+        <div class="host-mock">
+          <div class="tiny muted" id="host-module">一分钟解码站</div>
+          <h2 style="font-family:var(--font-display);margin:8px 0;font-size:1.3rem" id="host-task">今日切片进行中…</h2>
+          <p class="muted" id="host-desc" style="margin:0;line-height:1.5">原型不展开宿主细节，只演示「任务完成事件 → 图层」。</p>
+        </div>
+        <div class="panel warn tiny" id="host-trigger-note"></div>
+        <div class="footer">
+          <button class="cta rose" type="button" id="finish-host">标记任务完成</button>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section class="screen" id="s-profile">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>听力病历 · 画像</strong>
+          <span class="tiny muted">30 天</span>
+        </div>
+        <div class="panel navy">
+          <div class="tiny" style="opacity:.75">把「听力差」改写成可提升的技能</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.2rem;line-height:1.4" id="profile-summary">
+            当前主瓶颈：缩合识别（CTR 61%）——可控、可练。
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">层级诊断</div>
+          <div id="layer-bars"></div>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">MALQ 简版（滚动估计）</div>
+          <div class="bar-row"><span>心译*</span><div class="bar"><i id="malq-mt" style="width:79%"></i></div><span>0.79</span></div>
+          <div class="bar-row"><span>注意</span><div class="bar"><i style="width:44%"></i></div><span>0.44</span></div>
+          <div class="bar-row"><span>计划评估</span><div class="bar"><i style="width:71%"></i></div><span>0.71</span></div>
+          <div class="note">* 心译是负向因子，越高越需干预。连续 7 次「几乎全程」→ ANTI_TRANSLATION</div>
+        </div>
+        <div class="panel mint">
+          <div class="tiny muted">生效中的策略处方</div>
+          <div id="rx-list" class="stack" style="margin-top:8px"></div>
+          <div class="note">处方必须让其他模块产生可见变化，否则病历本只是看板。</div>
+        </div>
+      </section>
+
+      <!-- MONTHLY -->
+      <section class="screen" id="s-month">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>月度体检</strong>
+          <span class="tiny muted">唯一长内容</span>
+        </div>
+        <div class="panel navy">
+          <div class="tiny" style="opacity:.75">① 一句话结论</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.2rem;line-height:1.4">
+            你的主要瓶颈从「词汇」转移到了「弱读识别」。
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">② 三条曲线（示意）</div>
+          <div class="bar-row"><span>解码占比</span><div class="bar"><i style="width:62%"></i></div><span>↓</span></div>
+          <div class="bar-row"><span>弱读病灶</span><div class="bar"><i style="width:52%"></i></div><span>↓</span></div>
+          <div class="bar-row"><span>校准差值</span><div class="bar"><i style="width:24%"></i></div><span>↓</span></div>
+        </div>
+        <div class="panel warn">
+          <div class="tiny muted">③ 一次对照 · 整份报告最重要的单点</div>
+          <div class="compare" style="margin-top:8px">
+            <div>
+              <div class="tiny muted">你的感觉</div>
+              <strong>没变化</strong>
+            </div>
+            <div>
+              <div class="tiny muted">实际数据</div>
+              <strong>缩合 34%→51%</strong>
+            </div>
+          </div>
+        </div>
+        <div class="panel mint">
+          <div class="tiny muted">④ 下月一个焦点（只给一个）</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">专攻弱读（WKF），别的先放一放。</p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">⑤ 旧材料回听 · 不提前预告</div>
+          <p class="muted" style="margin:8px 0;line-height:1.45">30 天前你几乎空白的一段，现在再听一次。</p>
+          <button class="cta mint" type="button" id="old-listen">▶ 回听这段（高潮）</button>
+        </div>
+        <div class="note">连续两月无提升时，报告改为路径调整，不展示打击性曲线。</div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>矩阵</span>
+        <span>我的</span>
+      </nav>
+
+      <!-- LAYER OVERLAY -->
+      <div class="overlay" id="layer">
+        <div class="sheet" id="layer-sheet"></div>
+      </div>
+
+      <!-- NEXT DAY TOAST -->
+      <div class="toast" id="toast">
+        <div class="tiny" style="opacity:.7;margin-bottom:4px">次日策略回执</div>
+        <div id="toast-text" style="line-height:1.45;font-weight:600"></div>
+        <button class="linkish" type="button" id="toast-close" style="color:#cfd6e0;margin-top:6px">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STRATEGIES = {
+        DECODE: [
+          { id: 'rhythm', label: '先听节奏找重音' },
+          { id: 'stress', label: '放弃逐词，抓重读词' },
+          { id: 'speaker', label: '提前熟悉该说话人' }
+        ],
+        MEANING: [
+          { id: 'predict', label: '先看话题预测' },
+          { id: 'signpost', label: '抓语篇路标' },
+          { id: 'detail', label: '允许自己漏掉细节' }
+        ],
+        ATTENTION: [
+          { id: 'shorten', label: '缩短单次时长' },
+          { id: 'env', label: '换环境' },
+          { id: 'count', label: '边听边默数要点' }
+        ],
+        LEXIS: [
+          { id: 'topic', label: '补该话题词汇' },
+          { id: 'aural', label: '用语音卡片而非词表' },
+          { id: 'reuse', label: '同词多口音再听' }
+        ]
+      };
+
+      const HOSTS = {
+        decode: { name: '一分钟解码站', task: '完成今日精听切片', desc: '盲填与归因刚结束，情绪余温还在——正是图层出现的时机。' },
+        cluster: { name: '同题连听', task: '完成今日话题材料', desc: '泛听核对刚提交。图层借用这次任务的余温，不做独立打开。' }
+      };
+
+      const state = {
+        hostKey: 'decode',
+        trigger: 'high',
+        mode: 'full3', // full3 | one | stage | skip
+        q: 1,
+        answers: {
+          breakpoint: null,
+          translation: null,
+          strategy: null,
+          efficacy: null,
+          anxiety: null
+        },
+        profile: {
+          DECODE: 0.48,
+          MEANING: 0.21,
+          ATTENTION: 0.19,
+          LEXIS: 0.12
+        },
+        prescriptions: [
+          { code: 'DECODE_FOCUS', text: '解码站权重 +30%；同题连听语速 −10 wpm' },
+          { code: 'ANTI_TRANSLATION', text: '泛听强制不可暂停；引入 1.15× 压缩心译窗口' }
+        ],
+        lastStrategy: null,
+        translationStreak: 5
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function show(name) {
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = { home: 's-home', host: 's-host', profile: 's-profile', month: 's-month' };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        $('#layer').classList.remove('show');
+        if (name === 'profile') renderProfile();
+      }
+
+      function decideTrigger(type) {
+        if (type === 'high' || type === 'low') return 'full3';
+        if (type === 'stage') return 'stage';
+        // normal ~30%
+        const r = Math.random();
+        if (r < 0.3) return 'one';
+        return 'skip';
+      }
+
+      function openHost(hostKey, trigger) {
+        state.hostKey = hostKey;
+        state.trigger = trigger;
+        const h = HOSTS[hostKey];
+        $('#host-module').textContent = h.name;
+        $('#host-title').textContent = h.name;
+        $('#host-task').textContent = h.task;
+        $('#host-desc').textContent = h.desc;
+        const notes = {
+          high: '触发：本次显著低于个人基线 → 100% 弹出完整 3 问',
+          low: '触发：本次显著高于基线 → 100% 弹出（成功也要归因）',
+          normal: '触发：常规表现 → 约 30% 随机弹出（可能 1 问或跳过）',
+          stage: '触发：完成话题簇 → 100% 阶段性 5 问'
+        };
+        $('#host-trigger-note').textContent = notes[trigger];
+        show('host');
+      }
+
+      function finishHost() {
+        state.mode = decideTrigger(state.trigger);
+        state.q = 1;
+        state.answers = {
+          breakpoint: null,
+          translation: null,
+          strategy: null,
+          efficacy: null,
+          anxiety: null
+        };
+
+        if (state.mode === 'skip') {
+          show('home');
+          $('#toast-text').textContent = '本次未触发病历图层（常规表现的 70%）。任务已记，无反思疲劳。';
+          $('#toast').classList.add('show');
+          return;
+        }
+        renderLayer();
+        $('#layer').classList.add('show');
+      }
+
+      function renderLayer() {
+        const sheet = $('#layer-sheet');
+        const total = state.mode === 'stage' ? 5 : state.mode === 'one' ? 1 : 3;
+        const progressClass = state.mode === 'stage' ? 'progress-q five' : 'progress-q';
+        let dots = '';
+        for (let i = 1; i <= total; i++) {
+          dots += '<i class="' + (i <= state.q ? 'on' : '') + '"></i>';
+        }
+
+        let body = '';
+        if (state.mode === 'one') {
+          body = q1Html();
+        } else if (state.q === 1) body = q1Html();
+        else if (state.q === 2) body = q2Html();
+        else if (state.q === 3) body = q3Html();
+        else if (state.q === 4) body = q4Html();
+        else if (state.q === 5) body = q5Html();
+
+        sheet.innerHTML =
+          '<div class="row between">' +
+          '<div><div class="tiny muted">听力病历本 · 图层</div><strong style="font-family:var(--font-display)">60 秒看见自己怎么听</strong></div>' +
+          '<button class="linkish" type="button" id="layer-skip">稍后</button></div>' +
+          '<div class="' + progressClass + '">' + dots + '</div>' +
+          body +
+          '<div class="note">不做开放输入。选项顺序随机化，防止位置乱点。</div>';
+
+        $('#layer-skip').onclick = () => {
+          $('#layer').classList.remove('show');
+          show('home');
+        };
+        bindLayerChoices();
+      }
+
+      function q1Html() {
+        const opts = shuffle([
+          { v: 'DECODE', t: '声音糊在一起，词分不开' },
+          { v: 'MEANING', t: '词听出来了，但意思没跟上' },
+          { v: 'ATTENTION', t: '中间走神了' },
+          { v: 'LEXIS', t: '有生词' }
+        ]);
+        return (
+          '<div class="panel"><div class="tiny muted">问 1 · 断点定位</div>' +
+          '<p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">刚才最难的那一句，你觉得卡在哪？</p></div>' +
+          '<div class="stack">' +
+          opts
+            .map(
+              (o) =>
+                '<button type="button" class="choice' +
+                (state.answers.breakpoint === o.v ? ' on' : '') +
+                '" data-ans="breakpoint" data-v="' +
+                o.v +
+                '">' +
+                o.t +
+                '<span class="code">' +
+                o.v +
+                '</span></button>',
+            )
+            .join('') +
+          '</div>' +
+          peerNote() +
+          '<button class="cta" type="button" id="layer-next" ' +
+          (state.answers.breakpoint ? '' : 'disabled') +
+          '>下一问</button>'
+        );
+      }
+
+      function peerNote() {
+        if (state.trigger !== 'high') return '';
+        return (
+          '<div class="panel mint tiny">和你同水平的人里，<strong>68%</strong> 也在缩合处失败——用社会参照替代缺失的同伴核对。</div>'
+        );
+      }
+
+      function q2Html() {
+        const opts = shuffle([
+          { v: 'always', t: '几乎全程在翻' },
+          { v: 'sometimes', t: '偶尔翻一下' },
+          { v: 'rarely', t: '基本没翻' },
+          { v: 'unaware', t: '没注意' }
+        ]);
+        return (
+          '<div class="panel"><div class="tiny muted">问 2 · 心译探测</div>' +
+          '<p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">听的时候，你脑子里有在翻译成中文吗？</p></div>' +
+          '<div class="stack">' +
+          opts
+            .map(
+              (o) =>
+                '<button type="button" class="choice' +
+                (state.answers.translation === o.v ? ' on' : '') +
+                '" data-ans="translation" data-v="' +
+                o.v +
+                '">' +
+                o.t +
+                '</button>',
+            )
+            .join('') +
+          '</div>' +
+          '<div class="note">用学习行为语言，不用临床包装。连续 7 次「几乎全程」触发专项干预。</div>' +
+          '<button class="cta" type="button" id="layer-next" ' +
+          (state.answers.translation ? '' : 'disabled') +
+          '>下一问</button>'
+        );
+      }
+
+      function q3Html() {
+        const bp = state.answers.breakpoint || 'DECODE';
+        const opts = shuffle([
+          ...STRATEGIES[bp],
+          { id: 'custom', label: '我有自己的办法（下次自己记得）' }
+        ]);
+        return (
+          '<div class="panel"><div class="tiny muted">问 3 · 下次策略</div>' +
+          '<p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">下次遇到类似材料，你打算怎么办？</p></div>' +
+          '<div class="stack">' +
+          opts
+            .map(
+              (o) =>
+                '<button type="button" class="choice' +
+                (state.answers.strategy === o.id ? ' on' : '') +
+                '" data-ans="strategy" data-v="' +
+                o.id +
+                '" data-label="' +
+                o.label +
+                '">' +
+                o.label +
+                '</button>',
+            )
+            .join('') +
+          '</div>' +
+          '<div class="panel warn tiny">关键：所选策略会在<strong>次日任务开始前原样弹回</strong>。没有回执的反思等于没发生。</div>' +
+          '<button class="cta" type="button" id="layer-next" ' +
+          (state.answers.strategy ? '' : 'disabled') +
+          '>' +
+          (state.mode === 'stage' ? '继续体检' : '写入病历') +
+          '</button>'
+        );
+      }
+
+      function q4Html() {
+        const opts = shuffle([
+          { v: 'much', t: '明显好了' },
+          { v: 'bit', t: '好一点' },
+          { v: 'same', t: '没变化' },
+          { v: 'worse', t: '变差了' },
+          { v: 'unsure', t: '说不清' }
+        ]);
+        return (
+          '<div class="panel"><div class="tiny muted">问 4 · 自我效能校准</div>' +
+          '<p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">和两周前比，你觉得自己的听力：</p></div>' +
+          '<div class="stack">' +
+          opts
+            .map(
+              (o) =>
+                '<button type="button" class="choice' +
+                (state.answers.efficacy === o.v ? ' on' : '') +
+                '" data-ans="efficacy" data-v="' +
+                o.v +
+                '">' +
+                o.t +
+                '</button>',
+            )
+            .join('') +
+          '</div>' +
+          (state.answers.efficacy
+            ? '<div class="panel mint"><div class="tiny muted">客观数据对照</div>' +
+              '<div class="compare" style="margin-top:8px"><div><div class="tiny muted">你的感觉</div><strong>' +
+              opts.find((o) => o.v === state.answers.efficacy).t +
+              '</strong></div><div><div class="tiny muted">实际数据</div><strong>缩合 34%→51%</strong><div class="tiny muted">走神 22%→11%</div></div></div>' +
+              '<div class="note" style="margin-top:8px">这一对照是整个产品最重要的单点交互。</div></div>'
+            : '') +
+          '<button class="cta" type="button" id="layer-next" ' +
+          (state.answers.efficacy ? '' : 'disabled') +
+          '>下一问</button>'
+        );
+      }
+
+      function q5Html() {
+        const opts = shuffle([
+          { v: 'anxious', t: '紧张、更听不进去' },
+          { v: 'annoyed', t: '有点烦但继续' },
+          { v: 'neutral', t: '无所谓，接着听' },
+          { v: 'curious', t: '好奇是什么' }
+        ]);
+        return (
+          '<div class="panel"><div class="tiny muted">问 5 · 听不懂时的第一反应</div>' +
+          '<p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.15rem">听不懂的时候，你通常会：</p></div>' +
+          '<div class="stack">' +
+          opts
+            .map(
+              (o) =>
+                '<button type="button" class="choice' +
+                (state.answers.anxiety === o.v ? ' on' : '') +
+                '" data-ans="anxiety" data-v="' +
+                o.v +
+                '">' +
+                o.t +
+                '</button>',
+            )
+            .join('') +
+          '</div>' +
+          '<div class="note">持续偏紧张者：其他模块下调难度、提高 i−1 比例——焦虑消耗工作记忆。</div>' +
+          '<button class="cta" type="button" id="layer-next" ' +
+          (state.answers.anxiety ? '' : 'disabled') +
+          '>完成阶段性体检</button>'
+        );
+      }
+
+      function bindLayerChoices() {
+        $$('#layer-sheet [data-ans]').forEach((btn) => {
+          btn.onclick = () => {
+            const key = btn.dataset.ans;
+            state.answers[key] = btn.dataset.v;
+            if (key === 'strategy') {
+              state.lastStrategy = btn.dataset.label;
+            }
+            renderLayer();
+          };
+        });
+        const next = $('#layer-next');
+        if (!next) return;
+        next.onclick = () => {
+          const maxQ = state.mode === 'stage' ? 5 : state.mode === 'one' ? 1 : 3;
+          if (state.mode === 'one' || state.q >= maxQ) {
+            commitChart();
+            return;
+          }
+          state.q += 1;
+          renderLayer();
+        };
+      }
+
+      function commitChart() {
+        // update profile lightly
+        const bp = state.answers.breakpoint;
+        if (bp && state.profile[bp] != null) {
+          state.profile[bp] = Math.min(0.85, state.profile[bp] + 0.03);
+        }
+        if (state.answers.translation === 'always') {
+          state.translationStreak += 1;
+          if (state.translationStreak >= 7) {
+            if (!state.prescriptions.find((p) => p.code === 'ANTI_TRANSLATION')) {
+              state.prescriptions.unshift({
+                code: 'ANTI_TRANSLATION',
+                text: '泛听强制不可暂停；1.15× 变速压缩心译窗口'
+              });
+            }
+          }
+        }
+        if (bp === 'ATTENTION' && state.profile.ATTENTION > 0.28) {
+          if (!state.prescriptions.find((p) => p.code === 'ATTENTION_SHORTEN')) {
+            state.prescriptions.push({
+              code: 'ATTENTION_SHORTEN',
+              text: '所有模块单次时长砍半；切片 60s→35s'
+            });
+          }
+        }
+
+        $('#layer').classList.remove('show');
+        show('home');
+
+        let msg = '已写入病历。';
+        if (state.lastStrategy) {
+          msg += '明日开练前会弹回：「' + state.lastStrategy + '」。';
+        }
+        if (bp === 'ATTENTION') {
+          msg += ' 今日切片已调短（处方显式告知）。';
+        }
+        $('#toast-text').textContent = msg;
+        $('#toast').classList.add('show');
+      }
+
+      function renderProfile() {
+        const order = ['DECODE', 'MEANING', 'ATTENTION', 'LEXIS'];
+        $('#layer-bars').innerHTML = order
+          .map((k) => {
+            const pct = Math.round(state.profile[k] * 100);
+            return (
+              '<div class="bar-row"><span>' +
+              k +
+              '</span><div class="bar"><i style="width:' +
+              pct +
+              '%"></i></div><span>' +
+              pct +
+              '%</span></div>'
+            );
+          })
+          .join('');
+        $('#rx-list').innerHTML = state.prescriptions
+          .map(
+            (p) =>
+              '<div class="rx"><strong>' +
+              p.code +
+              '</strong><div class="tiny muted">' +
+              p.text +
+              '</div></div>',
+          )
+          .join('');
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $$('[data-host]').forEach((btn) => {
+        btn.onclick = () => openHost(btn.dataset.host, btn.dataset.trigger);
+      });
+      $('#finish-host').onclick = finishHost;
+      $('#open-profile').onclick = () => show('profile');
+      $('#open-month').onclick = () => show('month');
+      $('#toast-close').onclick = () => $('#toast').classList.remove('show');
+      $('#sim-nextday').onclick = () => {
+        const s = state.lastStrategy || '先听节奏找重音';
+        $('#toast-text').textContent =
+          '开练前回顾你昨天选的策略：「' + s + '」。没有回执的反思等于没发生。';
+        $('#toast').classList.add('show');
+      };
+      $('#old-listen').onclick = () => {
+        alert('原型：播放 30 天前旧切片。\n这是月报高潮——体感进步比曲线更有说服力。');
+      };
+    })();
+  </script>
+</body>
+</html>
