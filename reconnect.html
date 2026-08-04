@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>断线重连 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #141c28;
+      --paper: #efece4;
+      --card: #fffcf6;
+      --line: rgba(20, 28, 40, 0.12);
+      --void: #2a3344;
+      --void-deep: #161d29;
+      --signal: #e07a3a;
+      --teal: #2a6f6a;
+      --teal-deep: #184e4a;
+      --good: #3d7a55;
+      --sand: #e6d4bc;
+      --font-ui: 'Space Grotesk', system-ui, sans-serif;
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --shadow: 0 18px 46px rgba(20, 28, 40, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 460px at 0% -10%, #d2dde8 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #e8d2bc 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7de 0%, #d9e2e8 48%, #f0ebe3 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3.2vw, 2.2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(20,28,40,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(20,28,40,.62);
+      background: rgba(255,252,246,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f6f3eb 0%, #ebe7de 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(20,28,40,.48);
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes glitch {
+      0%, 100% { opacity: .35; }
+      50% { opacity: .8; }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(20,28,40,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(20,28,40,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(20,28,40,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--void);
+      color: #f5f7fa;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.08); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--void-deep);
+      border: 1px solid rgba(42,51,68,.28);
+    }
+    .cta.signal { background: var(--signal); }
+    .cta.teal { background: var(--teal); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.void {
+      background: linear-gradient(150deg, #161d29, #2a3344);
+      color: #f5f7fa;
+      border: 0;
+    }
+    .panel.warn { background: #f5ead4; border-color: rgba(224,122,58,.28); }
+    .panel.teal { background: #e5f1ef; border-color: rgba(42,111,106,.22); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--sand);
+      font-size: 12px;
+      font-weight: 700;
+      color: #6a3f18;
+    }
+    .chip.ghost { background: rgba(20,28,40,.06); color: var(--ink); }
+    .chip.on { background: var(--void); color: white; }
+    .contract {
+      background: linear-gradient(160deg, #161d29 0%, #2a3344 70%);
+      color: #f5f7fa;
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 16px 40px rgba(22,29,41,.35);
+    }
+    .contract p {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      line-height: 1.4;
+    }
+    .contract p em {
+      font-style: italic;
+      color: #f0b48a;
+    }
+    .wave {
+      height: 96px;
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(42,51,68,.1), rgba(42,51,68,.02)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(42,51,68,.14) 8px 10px);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .wave .hole {
+      position: absolute;
+      top: 0; bottom: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(20,28,40,.55) 0 3px,
+        rgba(224,122,58,.35) 3px 6px
+      );
+      opacity: 0;
+      pointer-events: none;
+    }
+    .wave .hole.on {
+      opacity: 1;
+      animation: glitch .35s linear infinite;
+    }
+    .progress {
+      height: 8px;
+      border-radius: 99px;
+      background: rgba(20,28,40,.08);
+      overflow: hidden;
+      position: relative;
+    }
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--teal), var(--signal));
+      border-radius: inherit;
+    }
+    .choice {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+    .choice.on {
+      border-color: var(--void);
+      background: #e8eef5;
+    }
+    .choice.ok { border-color: var(--good); background: #e8f3ec; }
+    .choice.bad { border-color: rgba(224,122,58,.5); }
+    .timeline {
+      position: relative;
+      height: 54px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+    .timeline .seg {
+      position: absolute;
+      top: 18px;
+      height: 8px;
+      border-radius: 99px;
+    }
+    .timeline .normal { background: rgba(42,111,106,.35); }
+    .timeline .bh {
+      background: repeating-linear-gradient(90deg, #2a3344 0 4px, #e07a3a 4px 8px);
+    }
+    .timeline .dot {
+      position: absolute;
+      top: 12px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--signal);
+      transform: translateX(-50%);
+      box-shadow: 0 0 0 4px rgba(224,122,58,.2);
+    }
+    .metric {
+      font-family: var(--font-display);
+      font-size: 2.4rem;
+      letter-spacing: -0.03em;
+      color: var(--void-deep);
+      line-height: 1;
+    }
+    .signal-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(224,122,58,.12);
+      color: #8a4418;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,246,.78);
+      backdrop-filter: blur(8px);
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(20,28,40,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--void-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(20,28,40,.5); line-height: 1.45; }
+    .quote {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      line-height: 1.4;
+      margin: 0;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .stat strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      margin-top: 4px;
+    }
+    .radar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    svg.radar { width: 118px; height: 118px; }
+    .block-card {
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    .block-card.fixed {
+      border-color: rgba(224,122,58,.35);
+      background: #fff7f0;
+    }
+    .conf {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .conf button {
+      flex: 1;
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: rgba(20,28,40,.05);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .conf button.on {
+      background: var(--void);
+      color: #fff;
+    }
+    .gate-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #e8f3ec;
+      border: 1px solid rgba(61,122,85,.25);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .gate-bar.warn {
+      background: #f5ead4;
+      border-color: rgba(224,122,58,.28);
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>断线重连</h1>
+      <p>崩溃恢复训练 · 练的不是听懂黑洞，是多久能重新跟上</p>
+    </div>
+    <div class="hint">双击打开即可。建议 Chrome。黑洞听不懂是设计好的——主指标是恢复延迟。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- HOME -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">断线重连</div>
+          <div class="muted tiny">技巧线 · 第 1 周固定块 · 崩溃恢复</div>
+        </div>
+
+        <div class="gate-bar" id="gate-bar">
+          <span>解码门槛 ≥55% · 当前 61%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
+        </div>
+
+        <div class="panel void">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">能力雷达 · 主视觉</div>
+          <div class="radar-row" style="margin-top:10px">
+            <svg class="radar" id="radar" viewBox="0 0 120 120" aria-hidden="true"></svg>
+            <div>
+              <div class="tiny" style="opacity:.75">专属指标</div>
+              <div style="font-family:var(--font-display);font-size:1.9rem;margin:2px 0">恢复延迟</div>
+              <div class="tiny" style="opacity:.85">上周 8.1s → 目标 ↓25%/4周</div>
+              <div class="note" style="color:rgba(245,247,250,.65);margin-top:6px">连续天数不作主视觉</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="block-card fixed">
+            <div class="row between">
+              <span class="chip">固定块 · 3 分钟</span>
+              <span class="tiny muted">本周不换</span>
+            </div>
+            <strong style="display:block;margin-top:6px;font-family:var(--font-display);font-size:1.15rem">断线重连</strong>
+            <div class="tiny muted">先建立「没全懂也能继续」的心理许可</div>
+          </div>
+          <div class="block-card">
+            <div class="row between">
+              <span class="chip ghost">轮转块 · 2–3 分钟</span>
+              <span class="tiny muted">今日：预测引擎</span>
+            </div>
+            <div class="tiny muted" style="margin-top:6px">完成后可去轮转块；单日只出现 2 个模块，防负荷叠加。</div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <span class="tiny muted">黑洞前保持率</span>
+            <strong>0.92</strong>
+            <div class="note">约束指标，不得下降</div>
+          </div>
+          <div class="stat">
+            <span class="tiny muted">打卡判定</span>
+            <strong style="font-size:1rem;margin-top:8px">≥1 个黑洞后桩答对</strong>
+          </div>
+        </div>
+
+        <div class="panel warn tiny" id="gate-msg">
+          铁律：技巧不能替代解码。未达门槛可体验，但不进长期训练队列。
+        </div>
+
+        <button class="cta signal" type="button" id="start-btn">开始固定块 · 断线重连</button>
+        <button class="linkish" type="button" id="skip-contract-note">查看心理契约文案</button>
+        <a class="linkish" href="./skills-line.html" style="text-align:center;display:block;text-decoration:none">打开技巧线总控台 →</a>
+      </section>
+
+      <!-- CALIBRATION overlay step inserted in quiz flow via JS -->
+      <section class="screen" id="s-calib">
+        <div class="topbar">
+          <span class="tiny muted">校准图层</span>
+          <strong>你有多确定？</strong>
+          <span class="tiny muted">+20s</span>
+        </div>
+        <div class="panel teal tiny">抽样约 30% 的题附加自信度评级。高自信错误 &gt;25% 时强制加开此图层。</div>
+        <div class="panel">
+          <div class="tiny muted" id="calib-q">刚才那题</div>
+          <p class="quote" style="margin:8px 0 0;font-size:1.15rem">你对自己的答案有多确定？</p>
+          <div class="conf" id="conf-btns">
+            <button type="button" data-c="1">1<br>猜的</button>
+            <button type="button" data-c="2">2</button>
+            <button type="button" data-c="3">3</button>
+            <button type="button" data-c="4">4</button>
+            <button type="button" data-c="5">5<br>很确定</button>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="calib-next" disabled>继续</button>
+        </div>
+      </section>
+
+      <!-- CONTRACT -->
+      <section class="screen" id="s-contract">
+        <div class="topbar">
+          <span class="tiny muted">阶段 0</span>
+          <strong>心理契约</strong>
+          <span class="tiny muted">15s</span>
+        </div>
+        <div class="contract">
+          <div class="tiny" style="opacity:.7;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px">最重要的一屏</div>
+          <p>这段音频里会有一段你<em>一定听不懂</em>。</p>
+          <p>那是我们放进去的。</p>
+          <p style="margin-bottom:0">你的任务是：它过去之后，多久能重新跟上。</p>
+        </div>
+        <div class="panel teal tiny">
+          省略这屏，用户会把黑洞理解为难度；保留它，同样的音频变成训练。零成本最大杠杆。
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="accept-contract">我明白了，开始听</button>
+        </div>
+      </section>
+
+      <!-- LISTEN -->
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <span class="tiny muted">阶段 1</span>
+          <strong>听 · 不可暂停</strong>
+          <span class="chip ghost">L2</span>
+        </div>
+        <div class="panel warn tiny">不可回放 · 进度条显示但不标黑洞位置。提前知道会让训练失效。</div>
+        <div class="wave" id="wave">
+          <div class="hole" id="hole"></div>
+          <span class="muted" id="wave-t">准备播放会议片段</span>
+        </div>
+        <div class="progress"><i id="prog"></i></div>
+        <div class="row between">
+          <span class="tiny muted" id="clock">0:00</span>
+          <span class="tiny muted">约 35 秒 · 含 1 处黑洞</span>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="play-btn">▶ 完整播放</button>
+        </div>
+      </section>
+
+      <!-- QUESTIONS -->
+      <section class="screen" id="s-quiz">
+        <div class="topbar">
+          <span class="tiny muted">阶段 2</span>
+          <strong>信息桩作答</strong>
+          <span class="tiny muted" id="quiz-progress">1/5</span>
+        </div>
+        <div class="panel teal tiny" id="quiz-hint">答对的最早桩 = 恢复时刻。另有 1 道黑洞前题，防止整段放弃。</div>
+        <div class="panel">
+          <div class="tiny muted" id="q-tag">桩</div>
+          <p class="quote" id="q-text" style="margin-top:8px"></p>
+        </div>
+        <div class="stack" id="q-opts"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="q-next" disabled>下一题</button>
+        </div>
+      </section>
+
+      <!-- LATENCY -->
+      <section class="screen" id="s-latency">
+        <div class="topbar">
+          <span class="tiny muted">阶段 3</span>
+          <strong>恢复延迟</strong>
+          <span class="tiny muted">主引擎</span>
+        </div>
+        <div class="panel void" style="text-align:center">
+          <div class="tiny" style="opacity:.75">你在这里接上了</div>
+          <div class="metric" style="color:#f5f7fa;margin:10px 0" id="latency-num">5.5s</div>
+          <div class="tiny" style="opacity:.8" id="latency-cmp">上周平均 8.1 秒  ↓  本次更短</div>
+        </div>
+        <div class="timeline" id="viz"></div>
+        <div class="note" id="latency-note">文案统一为「你在 X 秒后接上了」，不说「你没听懂」。</div>
+        <div class="panel" id="pre-gate"></div>
+        <div class="footer">
+          <button class="cta signal" type="button" id="to-reveal">揭晓黑洞里说了什么</button>
+        </div>
+      </section>
+
+      <!-- REVEAL -->
+      <section class="screen" id="s-reveal">
+        <div class="topbar">
+          <span class="tiny muted">阶段 4</span>
+          <strong>黑洞揭晓</strong>
+          <span class="tiny muted">20s</span>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">黑洞内容</div>
+          <p class="quote" style="margin-top:8px" id="bh-content"></p>
+        </div>
+        <div class="panel warn" id="bh-verdict"></div>
+        <div class="footer">
+          <button class="cta teal" type="button" id="to-signals">看触发信号（训练分界线）</button>
+        </div>
+      </section>
+
+      <!-- SIGNALS -->
+      <section class="screen" id="s-signals">
+        <div class="topbar">
+          <span class="tiny muted">信号教学</span>
+          <strong>本可以更快接上</strong>
+          <span class="tiny muted">简化版</span>
+        </div>
+        <div class="panel teal tiny">没有这一屏，用户只是在做反应测试。有了它，才从游戏变成训练。</div>
+        <div class="stack" id="signal-list"></div>
+        <div class="panel void">
+          <p class="quote" style="color:#f5f7fa;margin:0" id="signal-summary"></p>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="finish-btn">完成本次训练</button>
+        </div>
+      </section>
+
+      <!-- DONE -->
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:8px" id="done-title">接上了</div>
+        <div class="panel void" style="text-align:center">
+          <div class="tiny" style="opacity:.75">本次恢复延迟 · 能力指标</div>
+          <div class="metric" style="color:#f5f7fa;margin:8px 0" id="done-latency">—</div>
+          <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="done-msg">
+            不慌了，比上周快。继续轮转黑洞类型，避免只适应噪音型。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat">
+            <span class="tiny muted">打卡</span>
+            <strong id="done-checkin" style="font-size:1.05rem">—</strong>
+          </div>
+          <div class="stat">
+            <span class="tiny muted">计入画像</span>
+            <strong id="done-valid" style="font-size:1.1rem">是</strong>
+          </div>
+        </div>
+        <div class="panel teal tiny" id="done-rotate">
+          固定块完成 → 可做今日轮转块「预测引擎」。第 6 周回测：重做第 1 周材料，体感进步比图表重要。
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>雷达</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Meeting clip with a disposable blackhole (speed-up + noise metaphor)
+      // Landmark times are seconds after blackhole end.
+      const CLIP = {
+        id: 'clp_reconnect_01',
+        level: 'L2',
+        durationSec: 34,
+        // Full transcript segments with relative time 0-1
+        parts: [
+          {
+            t0: 0,
+            t1: 0.28,
+            text: "Okay so quick update from product. Design finished the dashboard polish yesterday."
+          },
+          {
+            t0: 0.28,
+            t1: 0.38,
+            text: "and honestly I wasn't even sure it was worth doing, but anyway",
+            blackhole: true,
+            type: 'S',
+            disposable: true,
+            restated: false
+          },
+          {
+            t0: 0.38,
+            t1: 1,
+            text: "Anyway — the ops team will own the rollout. The deadline moved to Friday. Sam is following up with backend. I'm fine with that plan if everyone else is."
+          }
+        ],
+        blackhole: {
+          start: 0.28,
+          end: 0.38,
+          type: 'S',
+          content: "— and honestly I wasn't even sure it was worth doing, but anyway —",
+          disposable: true,
+          restated_at: null
+        },
+        // duration of post-blackhole speech approx for landmark mapping
+        postStartSec: 13, // approx wall clock when blackhole ends in prototype playback
+        questions: [
+          {
+            id: 'pre',
+            kind: 'pre',
+            tag: '黑洞前 · 保持率约束题',
+            text: '黑洞出现前，说话人提到设计侧完成了什么？',
+            options: ['Dashboard polish', '后端联调', '招聘计划', '音频里没提'],
+            answer: 0
+          },
+          {
+            id: 'lm1',
+            kind: 'landmark',
+            lagSec: 2.0,
+            tag: '桩 1 · +2.0s',
+            text: '他接下来提到的是哪个部门？',
+            options: ['市场部', 'Ops / 运营', '财务', '音频里没提'],
+            answer: 1
+          },
+          {
+            id: 'lm2',
+            kind: 'landmark',
+            lagSec: 5.5,
+            tag: '桩 2 · +5.5s',
+            text: '截止时间改到了什么时候？',
+            options: ['周三', '周四', '周五', '音频里没提'],
+            answer: 2
+          },
+          {
+            id: 'lm3',
+            kind: 'landmark',
+            lagSec: 9.0,
+            tag: '桩 3 · +9.0s',
+            text: '谁负责跟进？',
+            options: ['Sam', 'Alex', '没说具体的人', '整个设计组'],
+            answer: 0
+          },
+          {
+            id: 'lm4',
+            kind: 'landmark',
+            lagSec: 14.0,
+            tag: '桩 4 · +14s',
+            text: '他对这个安排的态度？',
+            options: ['强烈反对', '可以接受', '要求延期', '音频里没提'],
+            answer: 1
+          }
+        ],
+        signals: [
+          {
+            type: '话语标记',
+            cue: 'Anyway —',
+            action: '他要回归正题了，这里信息密度最高',
+            hit: true,
+            lagAfterSignal: 2.1
+          },
+          {
+            type: '新话轮/重置',
+            cue: '音高重置 + 短停顿',
+            action: '这里是新的一句，从这儿重新抓',
+            hit: false,
+            lagAfterSignal: null
+          }
+        ]
+      };
+
+      const state = {
+        firstTime: true,
+        playing: false,
+        progress: 0,
+        answers: {}, // qid -> option index
+        confidence: {}, // qid -> 1-5
+        qIndex: 0,
+        recoveryLag: null,
+        preAcc: null,
+        valid: true,
+        checkin: false,
+        decodeOk: true,
+        pendingAfterCalib: null,
+        calibFor: null
+      };
+
+      let raf = null;
+      let playStart = 0;
+      const PLAY_MS = 18000; // compressed prototype duration
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        state.playing = false;
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), 800);
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 1;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function drawRadar() {
+        const svg = $('#radar');
+        if (!svg) return;
+        // recovery inverted (lower better), others placeholder skills
+        const vals = [0.55, 0.4, 0.35, 0.45, 0.5]; // recovery, coref, predict, stance, selection
+        const labels = ['恢复', '指代', '预测', '弦外', '取舍'];
+        const cx = 60, cy = 62, r = 36, n = vals.length;
+        let poly = [];
+        let axes = '';
+        let labs = '';
+        for (let i = 0; i < n; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          axes +=
+            '<line x1="' +
+            cx +
+            '" y1="' +
+            cy +
+            '" x2="' +
+            (cx + Math.cos(ang) * r) +
+            '" y2="' +
+            (cy + Math.sin(ang) * r) +
+            '" stroke="rgba(245,247,250,.2)" />';
+          labs +=
+            '<text x="' +
+            (cx + Math.cos(ang) * (r + 12)) +
+            '" y="' +
+            (cy + Math.sin(ang) * (r + 12)) +
+            '" text-anchor="middle" dominant-baseline="middle" font-size="8" fill="rgba(245,247,250,.65)">' +
+            labels[i] +
+            '</text>';
+          poly.push(
+            cx + Math.cos(ang) * r * vals[i] + ',' + (cy + Math.sin(ang) * r * vals[i]),
+          );
+        }
+        svg.innerHTML =
+          axes +
+          '<polygon points="' +
+          poly.join(' ') +
+          '" fill="rgba(224,122,58,.28)" stroke="#f0b48a" stroke-width="1.5" />' +
+          labs;
+      }
+
+      function updateGateUI() {
+        const bar = $('#gate-bar');
+        const msg = $('#gate-msg');
+        if (state.decodeOk) {
+          bar.className = 'gate-bar';
+          bar.querySelector('span').textContent = '解码门槛 ≥55% · 当前 61% · 可进训练队列';
+          msg.textContent =
+            '铁律：技巧不能替代解码。触发信号教学必须出现——只给对错视为设计未完成。';
+          $('#start-btn').textContent = '开始固定块 · 断线重连';
+        } else {
+          bar.className = 'gate-bar warn';
+          bar.querySelector('span').textContent = '解码准确率 42% · 未达门槛';
+          msg.textContent =
+            '你现在最该补的是解码。技巧线仅开放体验档，不进入长期训练队列，也不推送通知。';
+          $('#start-btn').textContent = '体验档 · 仍可试做（不进队列）';
+        }
+      }
+
+      function show(name) {
+        stopSpeak();
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          contract: 's-contract',
+          listen: 's-listen',
+          quiz: 's-quiz',
+          calib: 's-calib',
+          latency: 's-latency',
+          reveal: 's-reveal',
+          signals: 's-signals',
+          done: 's-done'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') {
+          drawRadar();
+          updateGateUI();
+        }
+        if (name === 'quiz') renderQuiz();
+        if (name === 'latency') renderLatency();
+        if (name === 'reveal') renderReveal();
+        if (name === 'signals') renderSignals();
+        if (name === 'done') renderDone();
+        if (name === 'listen') resetListen();
+      }
+
+      function resetListen() {
+        state.progress = 0;
+        $('#prog').style.width = '0%';
+        $('#clock').textContent = '0:00';
+        $('#wave-t').textContent = '准备播放会议片段';
+        $('#hole').classList.remove('on');
+        $('#hole').style.left = CLIP.blackhole.start * 100 + '%';
+        $('#hole').style.width = (CLIP.blackhole.end - CLIP.blackhole.start) * 100 + '%';
+        $('#play-btn').disabled = false;
+        $('#play-btn').textContent = '▶ 完整播放';
+      }
+
+      function startPlay() {
+        if (state.playing) return;
+        state.playing = true;
+        state.answers = {};
+        state.confidence = {};
+        state.qIndex = 0;
+        state.pendingAfterCalib = null;
+        state.calibFor = null;
+        playStart = performance.now();
+        $('#play-btn').disabled = true;
+        $('#play-btn').textContent = '播放中…不可暂停 / 不可回放';
+        $('#wave-t').textContent = '正常听力中…';
+
+        // Speak in three chunks; middle chunk is "blackhole" — garble with very fast rate + skip clarity
+        const [a, b, c] = CLIP.parts;
+        const run = () => {
+          speak(a.text, 1.0, () => {
+            $('#hole').classList.add('on');
+            $('#wave-t').textContent = '（设计中的黑洞）';
+            // Simulate blackhole: extremely fast + partially muted metaphor via rapid speech
+            speak(b.text, 1.85, () => {
+              $('#hole').classList.remove('on');
+              $('#wave-t').textContent = '接上了吗？继续听…';
+              speak(c.text, 1.0, () => endPlay());
+            });
+          });
+        };
+
+        const tick = () => {
+          const p = Math.min(1, (performance.now() - playStart) / PLAY_MS);
+          state.progress = p;
+          $('#prog').style.width = p * 100 + '%';
+          const sec = Math.floor(p * CLIP.durationSec);
+          $('#clock').textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+          // visual hole active during blackhole window of progress
+          if (p >= CLIP.blackhole.start && p <= CLIP.blackhole.end) {
+            $('#hole').classList.add('on');
+          } else if (p > CLIP.blackhole.end) {
+            // keep off after speech blackhole segment ends; speech handler also toggles
+          }
+          if (p < 1 && state.playing) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        run();
+      }
+
+      function endPlay() {
+        state.playing = false;
+        if (raf) cancelAnimationFrame(raf);
+        $('#prog').style.width = '100%';
+        $('#hole').classList.remove('on');
+        $('#wave-t').textContent = '播放结束';
+        setTimeout(() => show('quiz'), 350);
+      }
+
+      function needsCalibration(q) {
+        // ~30% sample: landmark lm2 in this prototype
+        return q.id === 'lm2';
+      }
+
+      function openCalib(q, nextAction) {
+        state.calibFor = q.id;
+        state.pendingAfterCalib = nextAction;
+        $('#calib-q').textContent = q.tag + ' · 校准图层（自信校准仪）';
+        $$('#conf-btns button').forEach((b) => b.classList.remove('on'));
+        $('#calib-next').disabled = true;
+        show('calib');
+      }
+
+      function renderQuiz() {
+        const qs = CLIP.questions;
+        const q = qs[state.qIndex];
+        $('#quiz-progress').textContent = state.qIndex + 1 + '/' + qs.length;
+        $('#q-tag').textContent = q.tag;
+        $('#q-text').textContent = q.text;
+        $('#quiz-hint').textContent =
+          q.kind === 'pre'
+            ? '黑洞前题：防止学会「整段放弃」。保持率过低则本次延迟不计入画像。'
+            : '信息桩按时间排序。答对的最早桩 = 恢复时刻。打卡需至少答对 1 个黑洞后桩。';
+        const chosen = state.answers[q.id];
+        $('#q-opts').innerHTML = q.options
+          .map((opt, i) => {
+            return (
+              '<button type="button" class="choice' +
+              (chosen === i ? ' on' : '') +
+              '" data-i="' +
+              i +
+              '">' +
+              opt +
+              '</button>'
+            );
+          })
+          .join('');
+        $$('#q-opts .choice').forEach((btn) => {
+          btn.onclick = () => {
+            state.answers[q.id] = Number(btn.dataset.i);
+            renderQuiz();
+          };
+        });
+        $('#q-next').disabled = chosen == null;
+        $('#q-next').textContent =
+          state.qIndex >= qs.length - 1 ? '查看恢复延迟' : '下一题';
+      }
+
+      function computeResults() {
+        const preQ = CLIP.questions.find((q) => q.kind === 'pre');
+        const preOk = state.answers[preQ.id] === preQ.answer;
+        state.preAcc = preOk ? 1 : 0;
+
+        let earliest = null;
+        CLIP.questions
+          .filter((q) => q.kind === 'landmark')
+          .forEach((q) => {
+            if (state.answers[q.id] === q.answer) {
+              if (earliest == null || q.lagSec < earliest) earliest = q.lagSec;
+            }
+          });
+
+        if (earliest == null) {
+          // censored
+          state.recoveryLag = 21; // remaining duration proxy
+          state.censored = true;
+        } else {
+          state.recoveryLag = earliest;
+          state.censored = false;
+        }
+
+        state.valid = state.preAcc >= 0.6;
+        // 打卡：无法糊弄——至少答对一个黑洞后信息桩（总纲 §4.3）
+        state.checkin = !state.censored;
+      }
+
+      function renderLatency() {
+        computeResults();
+        const lag = state.recoveryLag;
+        $('#latency-num').textContent = state.censored
+          ? '未接上'
+          : lag.toFixed(1) + 's';
+        if (!state.valid) {
+          $('#latency-cmp').textContent = '黑洞前保持率过低 · 本次不计入能力画像';
+          $('#latency-note').textContent =
+            '硬规则：pre_blackhole_accuracy < 0.6 时，恢复延迟不计入画像，并触发提示。';
+        } else if (state.censored) {
+          $('#latency-cmp').textContent = '记为 censored · 赋值剩余时长（生存分析）';
+          $('#latency-note').textContent = '所有桩全错不等于丢弃样本。若 censored 率 > 30% 应降档。';
+        } else {
+          const week = 8.1;
+          const better = lag < week;
+          $('#latency-cmp').textContent =
+            '上周平均 8.1 秒  ' + (better ? '↓  本次 ' + lag.toFixed(1) + ' 秒' : '→  本次持平或更慢');
+          $('#latency-note').textContent =
+            '你在 ' + lag.toFixed(1) + ' 秒后接上了。原始秒数给用户看；归一化值进画像。';
+        }
+
+        // timeline viz
+        const viz = $('#viz');
+        const bh0 = CLIP.blackhole.start * 100;
+        const bh1 = CLIP.blackhole.end * 100;
+        const recoverX = Math.min(
+          96,
+          bh1 + (state.censored ? 40 : (lag / 21) * (100 - bh1)),
+        );
+        viz.innerHTML =
+          '<div class="seg normal" style="left:4%;width:' +
+          (bh0 - 4) +
+          '%"></div>' +
+          '<div class="seg bh" style="left:' +
+          bh0 +
+          '%;width:' +
+          (bh1 - bh0) +
+          '%"></div>' +
+          '<div class="seg normal" style="left:' +
+          bh1 +
+          '%;width:' +
+          (96 - bh1) +
+          '%"></div>' +
+          (state.censored
+            ? ''
+            : '<div class="dot" style="left:' + recoverX + '%"></div>') +
+          '<div style="position:absolute;left:8px;bottom:4px;font-size:10px;color:rgba(20,28,40,.45)">正常</div>' +
+          '<div style="position:absolute;left:' +
+          bh0 +
+          '%;bottom:4px;font-size:10px;color:rgba(20,28,40,.45);transform:translateX(-20%)">黑洞</div>';
+
+        $('#pre-gate').innerHTML = state.valid
+          ? '<div class="tiny muted">黑洞前保持率</div><strong style="font-family:var(--font-display);font-size:1.4rem">' +
+            (state.preAcc * 100).toFixed(0) +
+            '%</strong><div class="note">约束指标稳定，未触发作弊拦截。</div>'
+          : '<div class="tiny muted">⚠ 整段放弃嫌疑</div><p class="quote" style="margin:8px 0 0;font-size:1.1rem">恢复延迟看似变好，但黑洞前也放弃了——本次不计入。</p>';
+      }
+
+      function renderReveal() {
+        $('#bh-content').textContent = CLIP.blackhole.content;
+        if (CLIP.blackhole.disposable) {
+          $('#bh-verdict').innerHTML =
+            '<strong>这段是可丢弃的。</strong><p style="margin:8px 0 0;line-height:1.45">你不听它，什么都不影响。训练「丢弃的正当性」。</p>';
+        } else {
+          $('#bh-verdict').innerHTML =
+            '<strong>这段包含关键信息。</strong><p style="margin:8px 0 0;line-height:1.45">但说话人稍后重述了一次——接住重述就不需要听见这里。这是隐藏教学目标：等待冗余。</p>';
+        }
+      }
+
+      function renderSignals() {
+        $('#signal-list').innerHTML = CLIP.signals
+          .map((s) => {
+            const status = s.hit
+              ? '你在信号出现后 ' + s.lagAfterSignal + ' 秒接上了'
+              : '你错过了这个信号';
+            return (
+              '<div class="panel">' +
+              '<div class="row between"><span class="signal-dot">' +
+              s.type +
+              '</span><span class="tiny muted">' +
+              (s.hit ? '接住了' : '错过了') +
+              '</span></div>' +
+              '<div style="margin-top:8px;font-weight:700">' +
+              s.cue +
+              '</div>' +
+              '<div class="tiny muted" style="margin-top:4px">动作：' +
+              s.action +
+              '</div>' +
+              '<div class="note" style="margin-top:8px">' +
+              status +
+              '</div></div>'
+            );
+          })
+          .join('');
+        const hit = CLIP.signals.find((s) => s.hit);
+        $('#signal-summary').textContent = hit
+          ? '下次听到「Anyway / so / the point is」，把它当成重连扳机，而不是填充词。'
+          : '下次优先抓话语标记与音高重置——那是重新入场的门。';
+      }
+
+      function renderDone() {
+        $('#done-latency').textContent = state.censored
+          ? 'censored'
+          : state.recoveryLag.toFixed(1) + 's';
+        $('#done-checkin').textContent = state.checkin
+          ? '已打卡 ✓'
+          : '未打卡（需答对≥1桩）';
+        $('#done-valid').textContent = state.valid
+          ? state.decodeOk
+            ? '是'
+            : '体验档·不入队'
+          : '否·拦截';
+        $('#done-title').textContent = state.checkin ? '接上了' : '还没接上';
+        if (!state.valid) {
+          $('#done-msg').textContent =
+            '先稳住黑洞前的信息。恢复训练建立在「前半段仍在听」之上。';
+        } else if (state.censored) {
+          $('#done-msg').textContent =
+            '这次没接上，不记打卡。降档或换黑洞类型——平台期优先补类型多样性。';
+        } else if (state.recoveryLag <= 5.5) {
+          $('#done-msg').textContent =
+            '不慌了，接得上了。能力指标是恢复延迟，不是理解率，也不是天数。';
+        } else {
+          $('#done-msg').textContent =
+            '你接上了，还可以更快。盯住话语标记，把恢复动作提前。';
+        }
+        if (!state.decodeOk) {
+          $('#done-rotate').textContent =
+            '体验档完成。报告提示：你现在最该补的是解码（解码站 ≥55% 后再入训练队列）。';
+        } else if (state.checkin) {
+          $('#done-rotate').textContent =
+            '固定块打卡完成 → 可做今日轮转块「预测引擎」。第 6 周回测重做本周材料，体感进步比图表重要。';
+        } else {
+          $('#done-rotate').textContent =
+            '未满足打卡动作（≥1 个黑洞后桩答对）。播放完毕本身绝不算打卡。';
+        }
+        state.firstTime = false;
+      }
+
+      function advanceFromQuiz() {
+        const qs = CLIP.questions;
+        const q = qs[state.qIndex];
+        const goNext = () => {
+          if (state.qIndex >= qs.length - 1) {
+            show('latency');
+            return;
+          }
+          state.qIndex += 1;
+          show('quiz');
+        };
+        if (needsCalibration(q) && state.confidence[q.id] == null) {
+          openCalib(q, goNext);
+          return;
+        }
+        goNext();
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGateUI();
+      };
+      $('#start-btn').onclick = () => {
+        if (state.firstTime) show('contract');
+        else show('listen');
+      };
+      $('#skip-contract-note').onclick = () => show('contract');
+      $('#accept-contract').onclick = () => {
+        state.firstTime = false;
+        show('listen');
+      };
+      $('#play-btn').onclick = startPlay;
+      $('#q-next').onclick = advanceFromQuiz;
+      $$('#conf-btns button').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#conf-btns button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.confidence[state.calibFor] = Number(btn.dataset.c);
+          $('#calib-next').disabled = false;
+        };
+      });
+      $('#calib-next').onclick = () => {
+        const fn = state.pendingAfterCalib;
+        state.pendingAfterCalib = null;
+        if (fn) fn();
+      };
+      $('#to-reveal').onclick = () => show('reveal');
+      $('#to-signals').onclick = () => show('signals');
+      $('#finish-btn').onclick = () => show('done');
+
+      drawRadar();
+      updateGateUI();
+    })();
+  </script>
+</body>
+</html>

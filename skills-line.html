@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>听力技巧线 · 总控台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #141c28;
+      --card: #fffcf6;
+      --line: rgba(20,28,40,.12);
+      --void: #2a3344;
+      --signal: #e07a3a;
+      --teal: #2a6f6a;
+      --sand: #e6d4bc;
+      --font-ui: 'Space Grotesk', system-ui, sans-serif;
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --shadow: 0 18px 46px rgba(20,28,40,.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 460px at 0% -10%, #d2dde8 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #e8d2bc 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7de 0%, #d9e2e8 48%, #f0ebe3 100%);
+      min-height: 100vh;
+    }
+    button, a.btn { font: inherit; border: 0; cursor: pointer; text-decoration: none; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 40px; gap: 12px; }
+    .caption { text-align: center; max-width: 480px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 400; }
+    .caption p { margin: 0; color: rgba(20,28,40,.68); line-height: 1.5; }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f6f3eb, #ebe7de);
+      border-radius: 34px;
+      box-shadow: var(--shadow);
+      overflow: auto;
+      padding: 14px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .status { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: rgba(20,28,40,.48); }
+    .brand { font-family: var(--font-display); font-size: 1.6rem; }
+    .muted { color: rgba(20,28,40,.62); }
+    .tiny { font-size: 12px; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.void { background: linear-gradient(150deg, #161d29, #2a3344); color: #f5f7fa; border: 0; }
+    .panel.warn { background: #f5ead4; border-color: rgba(224,122,58,.28); }
+    .panel.teal { background: #e5f1ef; border-color: rgba(42,111,106,.22); }
+    .chip { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: var(--sand); font-size: 11px; font-weight: 700; color: #6a3f18; }
+    .chip.ghost { background: rgba(20,28,40,.06); color: var(--ink); }
+    .chip.on { background: var(--signal); color: #fff; }
+    .flow { font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.55; white-space: pre-wrap; background: rgba(255,255,255,.08); border-radius: 10px; padding: 10px; }
+    .mod {
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      margin-top: 8px;
+    }
+    .mod.main { border-color: rgba(224,122,58,.4); background: #fff7f0; }
+    .mod.layer { border-style: dashed; }
+    .mod h3 { margin: 4px 0; font-family: var(--font-display); font-size: 1.1rem; font-weight: 400; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+    .week {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .week span {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 8px 2px;
+      border-radius: 8px;
+      background: rgba(20,28,40,.05);
+    }
+    .week span.on { background: var(--void); color: #fff; }
+    .cta {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--signal);
+      color: #fff;
+      font-weight: 700;
+      padding: 14px;
+      text-align: center;
+    }
+    .cta.secondary { background: transparent; color: var(--void); border: 1px solid rgba(42,51,68,.28); }
+    .note { font-size: 11px; color: rgba(20,28,40,.5); line-height: 1.45; }
+    .law { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; }
+    .law:last-child { border-bottom: 0; }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>听力技巧线</h1>
+      <p>总控台原型 · 共用架构 · 解码解决听得清，技巧解决听不清还能不能懂</p>
+    </div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+      <div>
+        <div class="brand">技巧线总控台</div>
+        <div class="muted tiny">6–8 分钟/日 · 固定块 + 轮转块 · 校准图层</div>
+      </div>
+
+      <div class="panel void">
+        <div class="tiny" style="opacity:.75">串联关系（不是并列）</div>
+        <div class="flow" style="margin-top:8px">声音 → [解码] → 词串 → [技巧] → 意义与语篇
+        ↑ 解码线              ↑ 技巧线
+失败 → 断线重连接管    失败 → 指代/预测/取舍</div>
+      </div>
+
+      <div class="panel">
+        <div class="row between">
+          <strong style="font-family:var(--font-display)">六周周期</strong>
+          <span class="chip on">当前第 1 周</span>
+        </div>
+        <div class="week">
+          <span class="on">W1<br>重连</span>
+          <span>W2<br>预测</span>
+          <span>W3<br>指代</span>
+          <span>W4<br>取舍</span>
+          <span>W5<br>弦外</span>
+          <span>W6<br>回测</span>
+        </div>
+        <div class="note" style="margin-top:8px">第 6 周回测 = 重做第 1 周材料。不要用数据面板替代体感。</div>
+      </div>
+
+      <div class="panel teal">
+        <div class="tiny muted">今日编排（6–8 分钟）</div>
+        <div class="mod main">
+          <div class="row between"><span class="chip">固定块 3′</span><span class="tiny muted">本周不换</span></div>
+          <h3>断线重连</h3>
+          <div class="tiny muted">专属指标：恢复延迟 · 打卡：≥1 黑洞后桩答对</div>
+        </div>
+        <div class="mod">
+          <div class="row between"><span class="chip ghost">轮转块 2–3′</span><span class="tiny muted">今日抽签</span></div>
+          <h3>预测引擎</h3>
+          <div class="tiny muted">专属指标：加权命中率 · 有计时</div>
+        </div>
+        <div class="mod layer">
+          <div class="row between"><span class="chip ghost">校准图层 +20″</span><span class="tiny muted">抽样 30%</span></div>
+          <h3>自信校准仪</h3>
+          <div class="tiny muted">图层，不是独立模块 · 主指标 ECE</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong style="font-family:var(--font-display)">六模块分工</strong>
+        <div class="mod"><h3>断线重连</h3><div class="tiny muted">崩溃恢复 · 「一句没懂后面全丢」· 恢复延迟</div></div>
+        <div class="mod"><h3>指代追踪器</h3><div class="tiny muted">语篇衔接 · 「每句都懂不知在说谁」· 指代链完整率</div></div>
+        <div class="mod"><h3>预测引擎</h3><div class="tiny muted">预测性加工 · 「语速一快就崩」· 加权命中率</div></div>
+        <div class="mod"><h3>弦外之音</h3><div class="tiny muted">副语言/语用 · 「字面懂了会错意」· 依据命中率</div></div>
+        <div class="mod layer"><h3>自信校准仪（图层）</h3><div class="tiny muted">理解监控 · 「我以为听懂了」· ECE</div></div>
+        <div class="mod"><h3>信息取舍</h3><div class="tiny muted">选择性注意 · 「边听边记就崩」· 完整度×克制度</div></div>
+      </div>
+
+      <div class="panel warn">
+        <strong style="font-family:var(--font-display)">三条铁律</strong>
+        <div class="law"><b>3.1</b> 必须教触发信号，不只教动作——反馈要标「你本可以在这里启动 X」</div>
+        <div class="law"><b>3.2</b> 解码门槛 ≥55%；未达标可体验，不进长期队列</div>
+        <div class="law"><b>3.3</b> 每模块唯一主指标必须是能力指标，不是天数/完成题数</div>
+      </div>
+
+      <div class="panel">
+        <div class="tiny muted">前置门槛</div>
+        <div class="row between" style="margin-top:6px"><span>解码准确率</span><strong>≥ 55%</strong></div>
+        <div class="row between"><span>CEFR</span><strong>B1 上段+</strong></div>
+        <div class="row between"><span>解码线天数</span><strong>≥ 14 天</strong></div>
+        <div class="note" style="margin-top:8px">分流：听丢后放弃 → 重连；提速崩 → 预测；高自信错误 &gt;25% → 强制校准图层。</div>
+      </div>
+
+      <div class="panel teal">
+        <div class="tiny muted">全线反面设计（一律适用）</div>
+        <div class="note" style="margin-top:6px">
+          不做慢速 · 不做选择题式理解题 · 不做发音评分 · 不做排行榜 · 不用理解率作主指标 · 不宣称母语者标准
+        </div>
+      </div>
+
+      <a class="cta" href="./reconnect.html">进入本周固定块 · 断线重连</a>
+      <a class="cta secondary" href="./reconnect.html">查看已对齐的断线重连原型</a>
+      <div class="note">其余模块（指代/预测/弦外/取舍）按总纲待建；总控台先把共用架构跑通。</div>
+    </div>
+  </div>
+</body>
+</html>
