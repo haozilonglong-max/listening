@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>讲座导航 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1c2230;
+      --paper: #f1eee6;
+      --card: #fffcf5;
+      --line: rgba(28, 34, 48, 0.12);
+      --slate: #3a4a5c;
+      --slate-deep: #243140;
+      --brick: #b5533d;
+      --sage: #4a6b58;
+      --gold: #b8893a;
+      --fog: #dce3ea;
+      --aside: rgba(181, 83, 61, 0.12);
+      --font-ui: 'Work Sans', system-ui, sans-serif;
+      --font-display: 'Source Serif 4', Georgia, serif;
+      --shadow: 0 18px 46px rgba(28, 34, 48, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 460px at 0% -10%, #d5e0ea 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #ead8c4 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7de 0%, #dde5eb 48%, #f1ebe3 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(28,34,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(28,34,48,.62);
+      background: rgba(255,252,245,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f7f4ec 0%, #ebe7de 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(28,34,48,.48);
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sweep {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(28,34,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(28,34,48,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(28,34,48,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--slate);
+      color: #f5f7fa;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.05); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--slate-deep);
+      border: 1px solid rgba(58,74,92,.28);
+    }
+    .cta.brick { background: var(--brick); }
+    .cta.sage { background: var(--sage); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.dark {
+      background: linear-gradient(145deg, #243140, #3a4a5c);
+      color: #f5f7fa;
+      border: 0;
+    }
+    .panel.warn { background: #f5ead4; border-color: rgba(184,137,58,.28); }
+    .panel.sage { background: #e6efe9; border-color: rgba(74,107,88,.22); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--fog);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .chip.tag { background: #ead8c4; color: #6a3f18; }
+    .chip.ghost { background: rgba(28,34,48,.06); }
+    .chip.on { background: var(--slate); color: white; }
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      min-height: 120px;
+    }
+    .book {
+      border-radius: 8px 12px 12px 8px;
+      padding: 10px 6px;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      min-height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.2);
+      box-shadow: inset -3px 0 0 rgba(0,0,0,.08);
+    }
+    .book.empty {
+      writing-mode: horizontal-tb;
+      background: rgba(28,34,48,.04);
+      color: rgba(28,34,48,.35);
+      border: 1px dashed var(--line);
+      box-shadow: none;
+    }
+    .book.done { background: linear-gradient(180deg, #4a6b58, #3a5646); color: #f3faf5; }
+    .book.current { background: linear-gradient(180deg, #b5533d, #8f3f2e); color: #fff8f5; }
+    .day-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .day-tabs button {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .day-tabs button.on {
+      background: var(--slate);
+      color: white;
+      border-color: transparent;
+    }
+    .day-tabs button:disabled { opacity: .4; }
+    .wave {
+      height: 84px;
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(58,74,92,.1), rgba(58,74,92,.02)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(58,74,92,.14) 8px 10px);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .wave.live::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(181,83,61,.18), transparent);
+      animation: sweep 1.35s linear infinite;
+    }
+    .timeline {
+      position: relative;
+      height: 36px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .timeline .mark {
+      position: absolute;
+      top: 4px;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 4px;
+      border-radius: 4px;
+      background: var(--slate);
+      color: white;
+      white-space: nowrap;
+    }
+    .timeline .mark.EXAMPLE,
+    .timeline .mark.ASIDE {
+      background: transparent;
+      color: var(--brick);
+      border: 1px dashed var(--brick);
+      opacity: .75;
+    }
+    .timeline .head {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--brick);
+      left: 0;
+    }
+    .marker-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .marker-bar button {
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .marker-bar button.discard {
+      background: var(--aside);
+      border-style: dashed;
+      color: var(--brick);
+    }
+    .marker-bar button:active { transform: scale(.97); }
+    .slot, .card {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .slot {
+      border: 1.5px dashed rgba(58,74,92,.3);
+      background: rgba(255,255,255,.55);
+      min-height: 44px;
+      color: rgba(28,34,48,.45);
+      font-weight: 600;
+    }
+    .slot.filled {
+      border-style: solid;
+      border-color: rgba(74,107,88,.35);
+      background: #eef5f0;
+      color: var(--ink);
+    }
+    .slot.discardable {
+      border-color: rgba(181,83,61,.35);
+      background: rgba(181,83,61,.06);
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      font-weight: 600;
+      text-align: left;
+      width: 100%;
+    }
+    .card.used { opacity: .35; }
+    .card.discardable {
+      border-style: dashed;
+      border-color: rgba(181,83,61,.45);
+      color: var(--brick);
+    }
+    .tree {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .tree h4 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1rem;
+    }
+    .branch {
+      margin: 6px 0 6px 12px;
+      padding-left: 10px;
+      border-left: 2px solid rgba(58,74,92,.15);
+    }
+    .diff-ok { color: var(--sage); font-weight: 700; }
+    .diff-warn { color: var(--gold); font-weight: 700; }
+    .diff-bad { color: var(--brick); font-weight: 700; }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,245,.78);
+      backdrop-filter: blur(8px);
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(28,34,48,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--slate-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(28,34,48,.5); line-height: 1.45; }
+    .choice {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+    .choice.on {
+      border-color: var(--slate);
+      background: #e8eef5;
+    }
+    .coach {
+      position: absolute;
+      left: 16px; right: 16px; top: 56px;
+      background: #243140;
+      color: #f5f7fa;
+      border-radius: 14px;
+      padding: 12px 14px;
+      z-index: 6;
+      display: none;
+      box-shadow: var(--shadow);
+    }
+    .coach.show { display: block; animation: up .25s ease; }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>讲座导航</h1>
+      <p>学术听力原型 · 一讲三天 · 产出结构图，不是选择题答案</p>
+    </div>
+    <div class="hint">双击打开即可。建议 Chrome。任务是识别话语路标并搭建结构；会丢弃比会记住更重要。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- HOME -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">讲座导航</div>
+          <div class="muted tiny">学术听力 · 语篇结构 · 一讲三天</div>
+        </div>
+
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">讲座书架</div>
+          <p style="margin:8px 0 12px;font-family:var(--font-display);font-size:1.25rem;line-height:1.35">
+            成就单位是「听完的讲座数」，不是连续天数。
+          </p>
+          <div class="shelf" id="shelf"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row between">
+            <div>
+              <div class="tiny muted">进行中</div>
+              <strong style="font-family:var(--font-display)">群体决策的偏差</strong>
+            </div>
+            <span class="chip tag">#社会心理学</span>
+          </div>
+          <div class="day-tabs" style="margin-top:12px">
+            <button type="button" class="on" data-day="1">D1 开篇</button>
+            <button type="button" data-day="2" id="tab-d2" disabled>D2 主体</button>
+            <button type="button" data-day="3" id="tab-d3" disabled>D3 收束</button>
+          </div>
+          <div class="note" style="margin-top:8px">D2/D3 有 5 天窗口；开头 30 秒回忆昨天结构 = 间隔复习。</div>
+        </div>
+
+        <div class="panel sage tiny">
+          教学立场：训练宏观路标，不做选择题。识别「这段可以不听」是高阶技能。
+        </div>
+
+        <div class="panel">
+          <div class="tiny muted">学科选择（降低图式壁垒）</div>
+          <div class="row wrap" style="margin-top:8px">
+            <span class="chip on">社会心理</span>
+            <span class="chip ghost">气候科学</span>
+            <span class="chip ghost">宏观经管</span>
+          </div>
+        </div>
+
+        <button class="cta brick" type="button" id="start-today">开始今日 · D1 开篇段</button>
+        <button class="linkish" type="button" id="stance-btn">为什么不做选择题？（15 秒）</button>
+      </section>
+
+      <!-- PRE -->
+      <section class="screen" id="s-pre">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>听前定位</strong>
+          <span class="tiny muted" id="pre-day">D1</span>
+        </div>
+        <div class="panel" id="pre-body"></div>
+        <div class="panel warn tiny" id="pre-bg">
+          可选背景卡（20 字）：群体决策为何常比个人更极端——看了不扣分，内容理解不是考核目标。
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-listen">进入听讲（不可暂停）</button>
+        </div>
+      </section>
+
+      <!-- LISTEN + MARK -->
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <span class="tiny muted">实时路标</span>
+          <strong id="listen-title">D1 开篇</strong>
+          <span class="tiny muted" id="listen-clock">0:00</span>
+        </div>
+        <div class="panel warn tiny" id="listen-rule">不可暂停 · 允许迟点(±4s) · 漏点不扣分 · 只看召回</div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">准备播放</span></div>
+        <div class="timeline" id="timeline"><div class="head" id="head"></div></div>
+        <div class="marker-bar" id="marker-bar"></div>
+        <div class="note" id="mark-count">已标记 0 · 鼓励大胆点，精确率不计分</div>
+        <div class="footer">
+          <button class="cta" type="button" id="start-audio">▶ 开始播放</button>
+        </div>
+      </section>
+
+      <!-- STRUCTURE -->
+      <section class="screen" id="s-struct">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>结构图搭建</strong>
+          <span class="tiny muted">L2 半空</span>
+        </div>
+        <div class="panel sage tiny">移动端用「卡片归位」：点卡片 → 再点槽位。不做自由拖拽。</div>
+        <div class="tree" id="tree-slots"></div>
+        <div class="tiny muted">候选节点（路标后摘要）</div>
+        <div class="stack" id="card-pool"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-compare" disabled>对照专家结构图</button>
+        </div>
+      </section>
+
+      <!-- COMPARE -->
+      <section class="screen" id="s-compare">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>对照与差异</strong>
+          <span class="tiny muted">再解码</span>
+        </div>
+        <div class="stack" id="diff-list"></div>
+        <div class="panel">
+          <div class="tiny muted">结构相似度（非答案对错）</div>
+          <div id="score-breakdown" style="margin-top:8px"></div>
+        </div>
+        <div class="tree" id="expert-tree"></div>
+        <div class="footer">
+          <button class="cta sage" type="button" id="finish-day">完成本日并上架进度</button>
+        </div>
+      </section>
+
+      <!-- DONE -->
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:8px">本日完成</div>
+        <div class="panel dark" style="text-align:center">
+          <p style="margin:0;font-family:var(--font-display);font-size:1.25rem;line-height:1.4" id="done-msg">
+            D1 骨架已立。明天先花 30 秒回忆「讲到哪了」。
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">关键指标</div>
+          <div class="row between" style="margin-top:8px"><span>路标召回</span><strong id="done-recall">—</strong></div>
+          <div class="row between"><span>可丢弃判定</span><strong id="done-disc">—</strong></div>
+          <div class="row between"><span>平均滞后</span><strong id="done-lag">—</strong></div>
+        </div>
+        <div class="note">三天完讲率才是结构性健康指标。结构图会留存为个人知识资产。</div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到书架</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">书架</span>
+        <span>进行中</span>
+        <span>学科</span>
+      </nav>
+
+      <div class="coach" id="coach">
+        <div class="tiny" style="opacity:.7;margin-bottom:4px">首次演练 · 前 30 秒</div>
+        <div id="coach-text" style="line-height:1.45;font-weight:600"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MARKERS = [
+        { code: 'TOPIC', label: '主题', discard: false },
+        { code: 'PREVIEW', label: '预告', discard: false },
+        { code: 'SHIFT', label: '转换', discard: false },
+        { code: 'CONTRAST', label: '转折', discard: false },
+        { code: 'EXAMPLE', label: '举例', discard: true },
+        { code: 'LIST', label: '罗列', discard: false },
+        { code: 'ASIDE', label: '离题', discard: true },
+        { code: 'SUMMARY', label: '总结', discard: false }
+      ];
+
+      // One lecture, three day clips. Times normalized 0-1 for prototype timeline.
+      const LECTURE = {
+        title: '群体决策的偏差',
+        discipline: '#社会心理学',
+        days: {
+          1: {
+            label: 'D1 开篇',
+            durationSec: 95,
+            audio:
+              "Today I want to focus on biases in group decision making. What I'll cover is three things: group polarization, groupthink, and a final point on when groups actually help. First, I'll outline the big picture, then we'll look at each in turn.",
+            expertMarkers: [
+              { t: 0.08, type: 'TOPIC' },
+              { t: 0.32, type: 'PREVIEW' },
+              { t: 0.72, type: 'LIST' }
+            ],
+            cards: [
+              { id: 'c1', text: '主旨：群体决策的偏差', slot: 'thesis', discardable: false },
+              { id: 'c2', text: '预告三块：极化 / 群体思维 / 群体何时有益', slot: 'preview', discardable: false },
+              { id: 'c3', text: '路线：先总览再逐点', slot: 'plan', discardable: false }
+            ],
+            slots: [
+              { id: 'thesis', label: '顶层主旨', hint: '拖入/点选主旨' },
+              { id: 'preview', label: '分支预告（将有 3 支）', hint: '预告骨架' },
+              { id: 'plan', label: '听讲路线', hint: '可选' }
+            ],
+            expertTree:
+              '主旨：群体决策的偏差\n├─ 预告 1 群体极化\n├─ 预告 2 群体思维\n└─ 预告 3 群体何时有益'
+          },
+          2: {
+            label: 'D2 主体',
+            durationSec: 110,
+            audio:
+              "Moving on to group polarization. For instance, jury studies show discussion can push people toward more extreme verdicts. However, and this is important, polarization is not always harmful. By the way, I once sat on a committee that spent twenty minutes debating the coffee brand — anyway, where was I. Another point is groupthink, where the desire for harmony suppresses dissent.",
+            expertMarkers: [
+              { t: 0.05, type: 'SHIFT' },
+              { t: 0.22, type: 'EXAMPLE' },
+              { t: 0.42, type: 'CONTRAST' },
+              { t: 0.58, type: 'ASIDE' },
+              { t: 0.78, type: 'LIST' }
+            ],
+            cards: [
+              { id: 'c4', text: '1. 群体极化', slot: 'b1', discardable: false },
+              { id: 'c5', text: '例：陪审团研究', slot: 'b1ex', discardable: true },
+              { id: 'c6', text: '转折：极化并非总是有害', slot: 'b1c', discardable: false },
+              { id: 'c7', text: '离题：咖啡品牌讨论', slot: 'aside', discardable: true },
+              { id: 'c8', text: '2. 群体思维', slot: 'b2', discardable: false }
+            ],
+            slots: [
+              { id: 'b1', label: '分支 1', hint: '主节点' },
+              { id: 'b1ex', label: '└ 可丢弃层', hint: '例子', discardable: true },
+              { id: 'b1c', label: '└ 转折', hint: '对立信息' },
+              { id: 'aside', label: '⚠ 可整段丢弃', hint: '离题', discardable: true },
+              { id: 'b2', label: '分支 2', hint: '主节点' }
+            ],
+            expertTree:
+              '主旨：群体决策的偏差\n├─ 1. 群体极化\n│   ├─ 例：陪审团研究 [可丢弃]\n│   └─ 转折：并非总是有害\n├─ ⚠ 离题：咖啡讨论 [可丢弃]\n└─ 2. 群体思维'
+          },
+          3: {
+            label: 'D3 收束',
+            durationSec: 90,
+            audio:
+              "So to sum up, groups can amplify tendencies already present, silence dissent under groupthink, and yet sometimes improve judgment when diversity is protected. The key point here is knowing when to trust the group and when to slow it down. Let me recap the three branches once more.",
+            expertMarkers: [
+              { t: 0.08, type: 'SUMMARY' },
+              { t: 0.55, type: 'SUMMARY' },
+              { t: 0.78, type: 'LIST' }
+            ],
+            cards: [
+              { id: 'c9', text: '3. 群体何时有益：保护多样性', slot: 'b3', discardable: false },
+              { id: 'c10', text: '总结：何时信任群体、何时放慢', slot: 'sum', discardable: false },
+              { id: 'c11', text: '复盘三分支', slot: 'recap', discardable: false }
+            ],
+            slots: [
+              { id: 'b3', label: '分支 3（待补全）', hint: '主节点' },
+              { id: 'sum', label: '总结回归', hint: '高信息价值' },
+              { id: 'recap', label: '收束复盘', hint: '可选' }
+            ],
+            expertTree:
+              '主旨：群体决策的偏差\n├─ 1. 群体极化\n├─ 2. 群体思维\n├─ 3. 群体何时有益\n└─ 总结：信任与放慢'
+          }
+        }
+      };
+
+      const state = {
+        day: 1,
+        phase: 'home',
+        playing: false,
+        progress: 0,
+        userMarkers: [],
+        placements: {},
+        selectedCard: null,
+        dayDone: { 1: false, 2: false, 3: false },
+        lastScore: null,
+        coachShown: false
+      };
+
+      let raf = null;
+      let playStart = 0;
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        state.playing = false;
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US|en-GB/i.test(v.lang) && /Google|Samantha|Daniel|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function dayData() {
+        return LECTURE.days[state.day];
+      }
+
+      function show(name) {
+        stopSpeak();
+        $('#coach').classList.remove('show');
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          pre: 's-pre',
+          listen: 's-listen',
+          struct: 's-struct',
+          compare: 's-compare',
+          done: 's-done'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') renderHome();
+        if (name === 'pre') renderPre();
+        if (name === 'listen') renderListen();
+        if (name === 'struct') renderStruct();
+        if (name === 'compare') renderCompare();
+        if (name === 'done') renderDone();
+      }
+
+      function renderHome() {
+        const shelf = $('#shelf');
+        const books = [
+          { title: '气候与碳', done: true },
+          { title: '睡眠科学', done: true },
+          { title: '群体决策', done: state.dayDone[3], current: !state.dayDone[3] },
+          { title: '待解锁', done: false }
+        ];
+        shelf.innerHTML = books
+          .map((b) => {
+            if (!b.done && !b.current) return '<div class="book empty">+</div>';
+            return (
+              '<div class="book ' +
+              (b.current ? 'current' : 'done') +
+              '">' +
+              b.title +
+              '</div>'
+            );
+          })
+          .join('');
+
+        $('#tab-d2').disabled = !state.dayDone[1];
+        $('#tab-d3').disabled = !state.dayDone[2];
+        $$('.day-tabs [data-day]').forEach((btn) => {
+          btn.classList.toggle('on', Number(btn.dataset.day) === state.day);
+        });
+        const label = '开始今日 · ' + dayData().label;
+        $('#start-today').textContent = label;
+      }
+
+      function renderPre() {
+        $('#pre-day').textContent = 'D' + state.day;
+        const box = $('#pre-body');
+        if (state.day === 1) {
+          box.innerHTML =
+            '<div class="chip tag">' +
+            LECTURE.discipline +
+            '</div><h2 style="font-family:var(--font-display);margin:10px 0 6px;font-size:1.35rem">' +
+            LECTURE.title +
+            '</h2><p class="muted" style="margin:0;line-height:1.5">D1 只给学科标签，不预教路标词。任务：抓住主旨句与全讲路线预告。</p>';
+        } else {
+          const prev = state.day === 2 ? LECTURE.days[1].expertTree : LECTURE.days[1].expertTree + '\n… + D2 分支';
+          box.innerHTML =
+            '<div class="tiny muted">回忆：上次讲到哪了？（30 秒）</div>' +
+            '<div class="tree" style="margin-top:8px;white-space:pre-wrap;font-size:13px;line-height:1.5">' +
+            prev +
+            '</div>' +
+            '<div class="stack" style="margin-top:10px">' +
+            '<button type="button" class="choice on">讲到了预告的前两支，第三支未展开</button>' +
+            '<button type="button" class="choice">完全想不起来了</button>' +
+            '</div>' +
+            '<div class="note">勾选即可。回忆本身就是间隔检索，对错不是重点。</div>';
+          $$('#pre-body .choice').forEach((b) => {
+            b.onclick = () => {
+              $$('#pre-body .choice').forEach((x) => x.classList.remove('on'));
+              b.classList.add('on');
+            };
+          });
+        }
+      }
+
+      function renderListen() {
+        const d = dayData();
+        state.userMarkers = [];
+        state.progress = 0;
+        state.coachShown = false;
+        $('#listen-title').textContent = d.label;
+        $('#listen-clock').textContent = '0:00';
+        $('#wave-t').textContent = '准备播放 · 前 30 秒有演练提示';
+        $('#wave').classList.remove('live');
+        $('#head').style.left = '0%';
+        $('#timeline').querySelectorAll('.mark').forEach((m) => m.remove());
+        $('#mark-count').textContent = '已标记 0 · 鼓励大胆点，精确率不计分';
+        $('#start-audio').disabled = false;
+        $('#start-audio').textContent = '▶ 开始播放';
+
+        // Show subset of buttons by day for L2 feel
+        const codes =
+          state.day === 1
+            ? ['TOPIC', 'PREVIEW', 'LIST', 'EXAMPLE', 'SHIFT', 'SUMMARY']
+            : MARKERS.map((m) => m.code);
+        $('#marker-bar').innerHTML = codes
+          .map((code) => {
+            const m = MARKERS.find((x) => x.code === code);
+            return (
+              '<button type="button" class="' +
+              (m.discard ? 'discard' : '') +
+              '" data-mark="' +
+              m.code +
+              '">' +
+              m.label +
+              '</button>'
+            );
+          })
+          .join('');
+        $$('#marker-bar [data-mark]').forEach((btn) => {
+          btn.onclick = () => addMarker(btn.dataset.mark);
+        });
+      }
+
+      function addMarker(type) {
+        if (!state.playing && state.progress === 0) {
+          // allow marking only during/after start; soft nudge
+        }
+        if (!state.playing && state.progress < 0.01) {
+          alert('请先开始播放。讲座听力的核心难度就是不可暂停。');
+          return;
+        }
+        const t = state.progress;
+        state.userMarkers.push({ t, type, at: Date.now() });
+        // spam guard
+        const expertN = dayData().expertMarkers.length;
+        if (state.userMarkers.length > expertN * 2.5) {
+          $('#mark-count').textContent =
+            '标记太密（>' +
+            Math.floor(expertN * 2.5) +
+            '）会让结构图失真，召回将打折';
+        } else {
+          $('#mark-count').textContent =
+            '已标记 ' + state.userMarkers.length + ' · 鼓励大胆点，精确率不计分';
+        }
+        const el = document.createElement('div');
+        el.className = 'mark ' + type;
+        el.style.left = t * 100 + '%';
+        el.textContent = type.slice(0, 3);
+        $('#timeline').appendChild(el);
+      }
+
+      function startAudio() {
+        if (state.playing) return;
+        const d = dayData();
+        state.playing = true;
+        state.progress = 0;
+        playStart = performance.now();
+        $('#start-audio').disabled = true;
+        $('#start-audio').textContent = '播放中…不可暂停';
+        $('#wave').classList.add('live');
+        $('#wave-t').textContent = '听宏观路标 · 点底部按钮标记';
+
+        // coach for first 30s equivalent ~ first marker
+        if (state.day === 1 && !state.coachShown) {
+          state.coachShown = true;
+          $('#coach-text').textContent =
+            '演练：很快会听到主题引入。听到 Today I want to focus… 时点「主题」。';
+          $('#coach').classList.add('show');
+          setTimeout(() => $('#coach').classList.remove('show'), 4500);
+        }
+
+        const durMs = d.durationSec * 1000 * 0.55; // compress prototype time
+        const utterRate = 0.98;
+
+        const tick = () => {
+          const p = Math.min(1, (performance.now() - playStart) / durMs);
+          state.progress = p;
+          $('#head').style.left = p * 100 + '%';
+          const sec = Math.floor(p * d.durationSec);
+          $('#listen-clock').textContent =
+            Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+          if (p < 1 && state.playing) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+
+        if (window.speechSynthesis) {
+          const u = new SpeechSynthesisUtterance(d.audio);
+          const v = pickVoice();
+          if (v) u.voice = v;
+          u.lang = (v && v.lang) || 'en-US';
+          u.rate = utterRate;
+          u.onend = () => endListen();
+          u.onerror = () => endListen();
+          window.speechSynthesis.speak(u);
+        } else {
+          setTimeout(endListen, durMs);
+        }
+      }
+
+      function endListen() {
+        state.playing = false;
+        state.progress = 1;
+        if (raf) cancelAnimationFrame(raf);
+        $('#wave').classList.remove('live');
+        $('#wave-t').textContent = '播放结束';
+        $('#head').style.left = '100%';
+        setTimeout(() => show('struct'), 400);
+      }
+
+      function renderStruct() {
+        const d = dayData();
+        state.placements = {};
+        state.selectedCard = null;
+        $('#tree-slots').innerHTML =
+          '<h4>主旨骨架 · ' +
+          LECTURE.title +
+          '</h4>' +
+          d.slots
+            .map((s) => {
+              return (
+                '<div class="slot' +
+                (s.discardable ? ' discardable' : '') +
+                '" data-slot="' +
+                s.id +
+                '">' +
+                s.label +
+                ' · ' +
+                s.hint +
+                '</div>'
+              );
+            })
+            .join('');
+        $('#card-pool').innerHTML = d.cards
+          .map((c) => {
+            return (
+              '<button type="button" class="card' +
+              (c.discardable ? ' discardable' : '') +
+              '" data-card="' +
+              c.id +
+              '">' +
+              (c.discardable ? '[可丢弃] ' : '') +
+              c.text +
+              '</button>'
+            );
+          })
+          .join('');
+
+        $$('#card-pool .card').forEach((btn) => {
+          btn.onclick = () => {
+            if (btn.classList.contains('used')) return;
+            $$('#card-pool .card').forEach((b) => (b.style.outline = ''));
+            state.selectedCard = btn.dataset.card;
+            btn.style.outline = '2px solid #3a4a5c';
+          };
+        });
+        $$('#tree-slots .slot').forEach((slot) => {
+          slot.onclick = () => {
+            if (!state.selectedCard) return;
+            const card = d.cards.find((c) => c.id === state.selectedCard);
+            state.placements[slot.dataset.slot] = card.id;
+            slot.classList.add('filled');
+            if (card.discardable) slot.classList.add('discardable');
+            slot.textContent = (card.discardable ? '[可丢弃] ' : '') + card.text;
+            const cardBtn = $('#card-pool [data-card="' + card.id + '"]');
+            cardBtn.classList.add('used');
+            cardBtn.style.outline = '';
+            state.selectedCard = null;
+            const filled = Object.keys(state.placements).length;
+            $('#to-compare').disabled = filled < Math.min(2, d.slots.length);
+          };
+        });
+        $('#to-compare').disabled = true;
+      }
+
+      function matchMarkers() {
+        const expert = dayData().expertMarkers;
+        const used = new Set();
+        let hits = 0;
+        let lagSum = 0;
+        let lagN = 0;
+        let discExpert = 0;
+        let discHit = 0;
+        expert.forEach((e) => {
+          if (e.type === 'EXAMPLE' || e.type === 'ASIDE') discExpert += 1;
+        });
+        state.userMarkers.forEach((u) => {
+          let best = null;
+          let bestD = 99;
+          expert.forEach((e, i) => {
+            if (used.has(i)) return;
+            if (e.type !== u.type) return;
+            const d = Math.abs(e.t - u.t);
+            // ±4s window ~ ±0.05-0.08 of clip; use 0.12 for prototype
+            if (d < bestD) {
+              bestD = d;
+              best = i;
+            }
+          });
+          if (best != null && bestD <= 0.14) {
+            used.add(best);
+            hits += 1;
+            lagSum += bestD * dayData().durationSec;
+            lagN += 1;
+            const et = expert[best].type;
+            if (et === 'EXAMPLE' || et === 'ASIDE') discHit += 1;
+          }
+        });
+        const recall = expert.length ? hits / expert.length : 0;
+        const spam =
+          state.userMarkers.length > expert.length * 2.5 ? 0.7 : 1;
+        const discardAcc = discExpert ? discHit / discExpert : 1;
+        // level accuracy from placements
+        const d = dayData();
+        let levelOk = 0;
+        d.cards.forEach((c) => {
+          const placedSlot = Object.keys(state.placements).find(
+            (s) => state.placements[s] === c.id,
+          );
+          if (placedSlot === c.slot) levelOk += 1;
+        });
+        const levelAcc = levelOk / d.cards.length;
+        const mainHit = state.placements.thesis === 'c1' || state.day !== 1 || levelAcc > 0.5;
+        const score =
+          0.4 * levelAcc + 0.3 * recall * spam + 0.2 * discardAcc + 0.1 * (mainHit ? 1 : 0);
+        return {
+          recall,
+          discardAcc,
+          levelAcc,
+          lag: lagN ? lagSum / lagN : null,
+          score,
+          hits,
+          expertN: expert.length,
+          spam
+        };
+      }
+
+      function renderCompare() {
+        const s = matchMarkers();
+        state.lastScore = s;
+        const diffs = [];
+        diffs.push(
+          '<div class="panel"><span class="diff-ok">✅</span> 路标召回 ' +
+            Math.round(s.recall * 100) +
+            '%（' +
+            s.hits +
+            '/' +
+            s.expertN +
+            '）' +
+            (s.spam < 1 ? ' · 标记过密已打折' : '') +
+            '</div>',
+        );
+
+        // placement diffs
+        const d = dayData();
+        d.cards.forEach((c) => {
+          const placed = Object.keys(state.placements).find(
+            (slot) => state.placements[slot] === c.id,
+          );
+          if (!placed) {
+            diffs.push(
+              '<div class="panel"><span class="diff-bad">❌</span> 未安置：' +
+                c.text +
+                (c.discardable ? '（可丢弃层）' : '') +
+                '</div>',
+            );
+          } else if (placed !== c.slot) {
+            if (c.discardable) {
+              diffs.push(
+                '<div class="panel"><span class="diff-warn">⚠️</span> 你把「' +
+                  c.text +
+                  '」放在了主分支——它其实是可丢弃层' +
+                  ' → <button class="linkish" type="button" data-clip="' +
+                  c.id +
+                  '">听这 8 秒</button></div>',
+              );
+            } else {
+              diffs.push(
+                '<div class="panel"><span class="diff-warn">⚠️</span> 「' +
+                  c.text +
+                  '」层级放偏了' +
+                  ' → <button class="linkish" type="button" data-clip="' +
+                  c.id +
+                  '">听片段</button></div>',
+              );
+            }
+          } else if (c.discardable) {
+            diffs.push(
+              '<div class="panel"><span class="diff-ok">✅</span> 正确标为可丢弃：' +
+                c.text +
+                '</div>',
+            );
+          }
+        });
+
+        $('#diff-list').innerHTML = diffs.join('');
+        $$('#diff-list [data-clip]').forEach((btn) => {
+          btn.onclick = () => {
+            const card = d.cards.find((c) => c.id === btn.dataset.clip);
+            const snippet = card
+              ? card.text
+              : 'Listen again to the marker moment.';
+            // play a short related bit from day audio
+            if (window.speechSynthesis) {
+              stopSpeak();
+              const u = new SpeechSynthesisUtterance(
+                state.day === 2 && card && card.discardable
+                  ? 'For instance, jury studies show discussion can push people toward more extreme verdicts.'
+                  : dayData().audio.split('. ').slice(0, 1).join('. '),
+              );
+              const v = pickVoice();
+              if (v) u.voice = v;
+              u.rate = 0.95;
+              window.speechSynthesis.speak(u);
+            } else {
+              alert(snippet);
+            }
+          };
+        });
+
+        $('#score-breakdown').innerHTML =
+          '<div class="row between"><span>节点层级</span><strong>' +
+          Math.round(s.levelAcc * 100) +
+          '%</strong></div>' +
+          '<div class="row between"><span>路标召回</span><strong>' +
+          Math.round(s.recall * 100) +
+          '%</strong></div>' +
+          '<div class="row between"><span>可丢弃判定</span><strong>' +
+          Math.round(s.discardAcc * 100) +
+          '%</strong></div>' +
+          '<div class="note" style="margin-top:8px">权重传达立场：会丢弃比会记住更重要。不评细节记忆与术语拼写。</div>';
+
+        $('#expert-tree').innerHTML =
+          '<h4>专家结构图</h4><pre style="margin:0;white-space:pre-wrap;font-family:var(--font-ui);font-size:13px;line-height:1.5">' +
+          d.expertTree +
+          '</pre>';
+      }
+
+      function renderDone() {
+        const s = state.lastScore || { recall: 0, discardAcc: 0, lag: null };
+        $('#done-recall').textContent = Math.round(s.recall * 100) + '%';
+        $('#done-disc').textContent = Math.round(s.discardAcc * 100) + '%';
+        $('#done-lag').textContent =
+          s.lag == null ? '—' : s.lag.toFixed(1) + 's';
+        if (state.day === 1) {
+          $('#done-msg').textContent =
+            'D1 骨架已立。明天先花 30 秒回忆「讲到哪了」。';
+        } else if (state.day === 2) {
+          $('#done-msg').textContent =
+            '主体分支已填。D3 将补全第三支并对照全图。';
+        } else {
+          $('#done-msg').textContent =
+            '本讲收官。书架又多一书脊——今年你听完的公开课 +1。';
+        }
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $$('.day-tabs [data-day]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          state.day = Number(btn.dataset.day);
+          renderHome();
+        });
+      });
+      $('#start-today').onclick = () => {
+        state.userMarkers = [];
+        state.placements = {};
+        show('pre');
+      };
+      $('#to-listen').onclick = () => show('listen');
+      $('#start-audio').onclick = startAudio;
+      $('#to-compare').onclick = () => show('compare');
+      $('#finish-day').onclick = () => {
+        state.dayDone[state.day] = true;
+        if (state.day < 3) state.day = state.day + 1;
+        show('done');
+      };
+      $('#stance-btn').onclick = () => {
+        alert(
+          '选择题测信息保持、练答题技巧。\n学术听力需要的是：取舍、结构、跟丢后重新定位。\n结构图是唯一同时覆盖三者的任务。\n\n（不承诺刷题分数，但结构感知会反哺备考。）',
+        );
+      };
+
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
