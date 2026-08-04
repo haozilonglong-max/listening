@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>真实场景闯关 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a2430;
+      --paper: #f0eee7;
+      --card: #fffcf5;
+      --line: rgba(26, 36, 48, 0.12);
+      --ocean: #1f5c6b;
+      --ocean-deep: #143944;
+      --ember: #c4562e;
+      --sand: #e8d5bb;
+      --moss: #3f6b4f;
+      --gold: #b8892f;
+      --fog: #d7e2e6;
+      --font-ui: 'Karla', system-ui, sans-serif;
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --shadow: 0 18px 46px rgba(26, 36, 48, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 460px at 0% -10%, #cfe3e6 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #ecd7c0 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7de 0%, #dce7e8 48%, #f1ebe3 100%);
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(26,36,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(26,36,48,.62);
+      background: rgba(255,252,245,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f7f4ec 0%, #ebe7de 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(26,36,48,.48);
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sweep {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(26,36,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(26,36,48,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(26,36,48,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--ocean);
+      color: #f4fbfc;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.05); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--ocean-deep);
+      border: 1px solid rgba(31,92,107,.28);
+    }
+    .cta.ember { background: var(--ember); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.dark {
+      background: linear-gradient(145deg, #143944, #1f5c6b);
+      color: #f4fbfc;
+      border: 0;
+    }
+    .panel.warn { background: #f5ead4; border-color: rgba(184,137,47,.28); }
+    .panel.moss { background: #e6efe9; border-color: rgba(63,107,79,.22); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--fog);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .chip.tag { background: var(--sand); color: #6a3f18; }
+    .chip.ghost { background: rgba(26,36,48,.06); }
+    .chip.on { background: var(--ocean); color: white; }
+    .chip.axis { background: rgba(31,92,107,.12); color: var(--ocean-deep); }
+    .map {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .zone {
+      border-radius: 16px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      text-align: left;
+      min-height: 96px;
+    }
+    .zone.on {
+      border-color: var(--ember);
+      box-shadow: 0 0 0 2px rgba(196,86,46,.15);
+    }
+    .zone h3 {
+      margin: 4px 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+    }
+    .dots { display: flex; gap: 4px; flex-wrap: wrap; }
+    .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: rgba(26,36,48,.12);
+    }
+    .dot.lit { background: var(--moss); }
+    .dot.now { background: var(--ember); box-shadow: 0 0 0 3px rgba(196,86,46,.2); }
+    .radar-box {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    svg.radar { width: 120px; height: 120px; }
+    .task-card {
+      background: linear-gradient(160deg, #143944, #1f5c6b 70%);
+      color: #f4fbfc;
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: 0 14px 34px rgba(20,57,68,.28);
+    }
+    .task-card h2 {
+      margin: 8px 0;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      line-height: 1.25;
+    }
+    .task-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
+    .stance {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,.18);
+      font-size: 13px;
+      opacity: .92;
+      font-weight: 600;
+    }
+    .wave {
+      height: 90px;
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(31,92,107,.1), rgba(31,92,107,.02)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(31,92,107,.14) 8px 10px);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .wave.noisy::before {
+      content: '声学轴 ★★★ · 嘈杂环境示意';
+      position: absolute;
+      top: 8px; right: 10px;
+      font-size: 10px;
+      color: rgba(26,36,48,.45);
+    }
+    .wave.live::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(196,86,46,.18), transparent);
+      animation: sweep 1.3s linear infinite;
+    }
+    .lives {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .lives i {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: rgba(26,36,48,.12);
+      display: block;
+    }
+    .lives i.on { background: var(--ember); }
+    .strat {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .strat button {
+      padding: 12px 10px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 700;
+      font-size: 13px;
+      text-align: left;
+      line-height: 1.3;
+    }
+    .strat button small {
+      display: block;
+      font-weight: 500;
+      color: rgba(26,36,48,.5);
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    .strat button:disabled { opacity: .4; }
+    .choice {
+      width: 100%;
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 600;
+    }
+    .choice.on {
+      border-color: var(--ocean);
+      background: #e5eef1;
+      color: var(--ocean-deep);
+    }
+    .field {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,245,.78);
+      backdrop-filter: blur(8px);
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(26,36,48,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--ocean-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(26,36,48,.5); line-height: 1.45; }
+    .metric {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ocean-deep);
+    }
+    .bubble {
+      background: #143944;
+      color: #f4fbfc;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.45;
+      display: none;
+    }
+    .bubble.show { display: block; animation: up .25s ease; }
+    .clip-btn {
+      display: inline-flex;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(31,92,107,.12);
+      color: var(--ocean-deep);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>真实场景闯关</h1>
+      <p>任务型实用听力 · 没全听懂也可以过关 · 策略比理解率重要</p>
+    </div>
+    <div class="hint">双击打开即可。建议 Chrome。正式版主音频须真人录音；原型用语音合成模拟分支回应。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- HOME / MAP -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">真实场景闯关</div>
+          <div class="muted tiny">一关一场景 · 3–4 分钟 · 判定任务达成</div>
+        </div>
+
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">场景地图</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.25rem;line-height:1.35">
+            你已经能应付 <span id="scene-count">6</span> 个真实场景
+          </p>
+        </div>
+
+        <div class="map" id="map"></div>
+
+        <div class="panel">
+          <div class="tiny muted">三轴独立等级（不同步升级）</div>
+          <div class="radar-box" style="margin-top:8px">
+            <svg class="radar" id="radar" viewBox="0 0 120 120"></svg>
+            <div>
+              <div class="row between"><span class="chip axis">A 声学 L3</span></div>
+              <div class="row between" style="margin-top:6px"><span class="chip axis">B 语言 L1</span></div>
+              <div class="row between" style="margin-top:6px"><span class="chip axis">C 任务 L2</span></div>
+              <div class="note" style="margin-top:8px">嘈杂机场 + 清晰广播 = 现实中最常见的组合。</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel warn tiny">
+          招牌指标：自评理解率 &lt; 50% 时仍能完成任务。这比「全听懂」更接近真实听力。
+        </div>
+
+        <button class="cta ember" type="button" id="start-btn">闯今日关 · 机场登机口变更</button>
+        <button class="linkish" type="button" id="zero-btn">已通关可重玩：零介入通关 →</button>
+      </section>
+
+      <!-- TASK CARD -->
+      <section class="screen" id="s-task">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>任务卡</strong>
+          <span class="tiny muted">Step 1</span>
+        </div>
+        <div class="task-card">
+          <div class="tiny" style="opacity:.8">📍 场景：希思罗机场 T3</div>
+          <h2>登机口变更广播</h2>
+          <div class="row wrap">
+            <span class="chip" style="background:rgba(255,255,255,.14);color:#fff">A ★★★</span>
+            <span class="chip" style="background:rgba(255,255,255,.14);color:#fff">B ★☆☆</span>
+            <span class="chip" style="background:rgba(255,255,255,.14);color:#fff">C ★★☆</span>
+            <span class="chip" style="background:rgba(255,255,255,.14);color:#fff">可对话</span>
+          </div>
+          <ol class="task-list">
+            <li>确认新的登机口</li>
+            <li>确认是否需要重新安检</li>
+          </ol>
+          <div class="stance">用不着听懂全部广播。</div>
+        </div>
+        <div class="panel moss tiny">
+          虚构情境，仅供语言练习。最后那句每一关都出现——选择性听取是正确策略，不是投机。
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-listen">先给任务，再听 →</button>
+        </div>
+      </section>
+
+      <!-- LISTEN + INTERVENE -->
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <button class="icon-btn" type="button" id="exit-listen">←</button>
+          <strong>听 + 策略介入</strong>
+          <span class="tiny muted">Step 2</span>
+        </div>
+        <div class="row between">
+          <span class="tiny muted">剩余介入次数</span>
+          <div class="lives" id="lives"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        </div>
+        <div class="wave noisy" id="wave"><span class="muted" id="wave-t">点下方开始场景音频</span></div>
+        <div class="bubble" id="branch-bubble"></div>
+        <div class="strat" id="strat">
+          <button type="button" data-iv="REPEAT">🔁 再说一遍<small>重述整段·耗时</small></button>
+          <button type="button" data-iv="SLOW">🐢 说慢点<small>重录慢速·非变速</small></button>
+          <button type="button" data-iv="CLARIFY">❓ 你是说 B 还是 D<small>高效但需听懂大半</small></button>
+          <button type="button" data-iv="CONFIRM">✔️ 确认一下<small>复述关键点</small></button>
+        </div>
+        <div class="note" id="iv-note">用得少不加分，用得准才加分。现实里不能无限重复。</div>
+        <div class="footer">
+          <button class="cta" type="button" id="play-main">▶ 播放场景</button>
+          <button class="cta secondary" type="button" id="to-judge" disabled>去完成任务判定</button>
+        </div>
+      </section>
+
+      <!-- JUDGE -->
+      <section class="screen" id="s-judge">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>任务判定</strong>
+          <span class="tiny muted">Step 3</span>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">① 新登机口是？</div>
+          <div class="stack" style="margin-top:8px" id="q1">
+            <button type="button" class="choice" data-a="B12">B12</button>
+            <button type="button" class="choice" data-a="D12">D12</button>
+            <button type="button" class="choice" data-a="B20">B20</button>
+            <button type="button" class="choice" data-a="UNSURE">广播里没说 / 我不确定</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">② 需要重新安检吗？</div>
+          <div class="stack" style="margin-top:8px" id="q2">
+            <button type="button" class="choice" data-b="YES">需要</button>
+            <button type="button" class="choice" data-b="NO">不需要</button>
+            <button type="button" class="choice" data-b="NA">广播里没说</button>
+          </div>
+        </div>
+        <div class="panel warn tiny">
+          「广播里没说」必须永远存在——区分「我没听到」和「它没说」，这是模糊容忍度的具体训练。
+        </div>
+        <div class="panel">
+          <div class="tiny muted">自评：你大概听懂了多少？（不计入主分）</div>
+          <input class="field" type="range" id="comp" min="0" max="100" value="45" />
+          <div class="row between"><span class="tiny muted">理解率</span><strong id="comp-val">45%</strong></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="submit-judge" disabled>提交任务结果</button>
+        </div>
+      </section>
+
+      <!-- REVIEW -->
+      <section class="screen" id="s-review">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>复盘</strong>
+          <span class="tiny muted">Step 4</span>
+        </div>
+        <div class="panel moss">
+          <div class="tiny muted" id="task-result">✅ 任务完成 2/2</div>
+          <div class="metric" id="comp-line" style="margin-top:6px">45%</div>
+          <p style="margin:6px 0 0;font-family:var(--font-display);font-size:1.15rem;line-height:1.4" id="enough-line">
+            你的听懂率约 45% → 这完全够用。母语者在这个噪音下也听不到 100%。
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">🎯 关键信息在这三处</div>
+          <div class="stack" style="margin-top:8px" id="key-clips"></div>
+        </div>
+        <div class="panel" id="strat-review"></div>
+        <div class="panel warn">
+          <div class="tiny muted">🗑 这几段可以完全不听</div>
+          <p class="muted" style="margin:8px 0 0;line-height:1.45">
+            00:00–00:12 例行致歉 · 01:05– 免责声明与广告尾音
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">关卡得分构成</div>
+          <div id="score-break" style="margin-top:8px"></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>点亮场景地图</button>
+          <button class="cta secondary" type="button" id="replay-zero">以「零介入」重玩</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">地图</span>
+        <span>三轴</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SCENE = {
+        id: 'airport_gate_change_03',
+        title: '机场登机口变更',
+        zone: '交通出行',
+        axes: { acoustic: 3, linguistic: 1, task: 2 },
+        maxInterventions: 3,
+        mainAudio:
+          "Attention passengers on flight BA one four seven to Berlin. We apologize for the inconvenience. Your gate has been changed — um, it was going to be D twelve, no, sorry, the gate has been changed to B twelve. Boarding will begin at four thirty. There is no need to go through security again if you have already cleared security. Please proceed to gate B twelve. For full terms and conditions please visit our website.",
+        branches: {
+          REPEAT:
+            "Just to repeat that: flight BA one four seven to Berlin is now boarding from gate B twelve — that's B twelve, not D twelve. Boarding starts at four thirty, and you do not need to go through security again.",
+          SLOW:
+            "Your. gate. has. been. changed. to. B. twelve. Boarding. begins. at. four. thirty. No. need. to. go. through. security. again.",
+          CLARIFY:
+            "B twelve. B as in Bravo. Not D. Gate B twelve.",
+          CONFIRM:
+            "Yes — new gate B twelve, boarding at four thirty, and no need to go through security again."
+        },
+        answers: { gate: 'B12', security: 'NO' },
+        keyClips: [
+          { t: '00:14', text: 'gate has been changed to B—', audio: 'Your gate has been changed to B twelve.' },
+          { t: '00:31', text: 'no need to go through security again', audio: 'There is no need to go through security again.' },
+          { t: '00:52', text: 'boarding will begin at…', audio: 'Boarding will begin at four thirty.' }
+        ]
+      };
+
+      const ZONES = [
+        { id: 'travel', name: '交通出行', lit: 3, total: 8, current: true },
+        { id: 'service', name: '客服电话', lit: 2, total: 8, current: false },
+        { id: 'health', name: '医疗健康', lit: 1, total: 6, current: false },
+        { id: 'work', name: '职场会议', lit: 0, total: 8, current: false }
+      ];
+
+      const state = {
+        interventionsLeft: 3,
+        used: [],
+        heardMain: false,
+        a1: null,
+        a2: null,
+        comp: 45,
+        zeroMode: false,
+        cleared: false
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-GB|en-US/i.test(v.lang) && /Google|Daniel|Samantha|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), 1200);
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-GB';
+        u.rate = rate || 1;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        stopSpeak();
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          task: 's-task',
+          listen: 's-listen',
+          judge: 's-judge',
+          review: 's-review'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') renderHome();
+        if (name === 'listen') renderListen();
+        if (name === 'review') renderReview();
+      }
+
+      function drawRadar() {
+        const svg = $('#radar');
+        const vals = [0.85, 0.35, 0.6]; // A B C normalized
+        const labels = ['A', 'B', 'C'];
+        const cx = 60, cy = 62, r = 38, n = 3;
+        let poly = [];
+        let axes = '';
+        let labs = '';
+        for (let i = 0; i < n; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          axes += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" stroke="rgba(26,36,48,.15)" />';
+          const lx = cx + Math.cos(ang) * (r + 14);
+          const ly = cy + Math.sin(ang) * (r + 14);
+          labs +=
+            '<text x="' +
+            lx +
+            '" y="' +
+            ly +
+            '" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="rgba(26,36,48,.55)">' +
+            labels[i] +
+            '</text>';
+          poly.push(cx + Math.cos(ang) * r * vals[i] + ',' + (cy + Math.sin(ang) * r * vals[i]));
+        }
+        const ring = [0, 1, 2]
+          .map((i) => {
+            const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+            return cx + Math.cos(ang) * r + ',' + (cy + Math.sin(ang) * r);
+          })
+          .join(' ');
+        svg.innerHTML =
+          '<polygon points="' +
+          ring +
+          '" fill="none" stroke="rgba(26,36,48,.12)" />' +
+          axes +
+          '<polygon points="' +
+          poly.join(' ') +
+          '" fill="rgba(31,92,107,.22)" stroke="#1f5c6b" stroke-width="1.5" />' +
+          labs;
+      }
+
+      function renderHome() {
+        const count = ZONES.reduce((s, z) => s + z.lit, 0) + (state.cleared ? 1 : 0);
+        $('#scene-count').textContent = String(count);
+        $('#map').innerHTML = ZONES.map((z) => {
+          let dots = '';
+          for (let i = 0; i < z.total; i++) {
+            const cls =
+              i < z.lit
+                ? 'lit'
+                : z.current && i === z.lit && !state.cleared
+                  ? 'now'
+                  : z.current && state.cleared && i === z.lit
+                    ? 'lit'
+                    : '';
+            dots += '<span class="dot ' + cls + '"></span>';
+          }
+          return (
+            '<button type="button" class="zone' +
+            (z.current ? ' on' : '') +
+            '" data-zone="' +
+            z.id +
+            '"><div class="tiny muted">' +
+            z.name +
+            '</div><h3>' +
+            (z.current ? '希思罗 T3' : '待解锁') +
+            '</h3><div class="dots">' +
+            dots +
+            '</div></button>'
+          );
+        }).join('');
+        drawRadar();
+      }
+
+      function resetRun(zero) {
+        state.zeroMode = !!zero;
+        state.interventionsLeft = zero ? 0 : SCENE.maxInterventions;
+        state.used = [];
+        state.heardMain = false;
+        state.a1 = null;
+        state.a2 = null;
+        state.comp = 45;
+      }
+
+      function renderListen() {
+        $('#wave').classList.remove('live');
+        $('#wave-t').textContent = state.zeroMode
+          ? '零介入挑战：策略按钮已锁定'
+          : '点下方开始场景音频';
+        $('#branch-bubble').classList.remove('show');
+        $('#to-judge').disabled = true;
+        $('#play-main').disabled = false;
+        $('#play-main').textContent = '▶ 播放场景';
+        updateLives();
+        $$('#strat button').forEach((b) => {
+          b.disabled = state.zeroMode || state.interventionsLeft <= 0;
+        });
+        $('#iv-note').textContent = state.zeroMode
+          ? '零介入通关：从依赖策略过渡到直接听懂。'
+          : '用得少不加分，用得准才加分。现实里不能无限重复。';
+      }
+
+      function updateLives() {
+        const html = [0, 1, 2]
+          .map((i) => '<i class="' + (i < state.interventionsLeft ? 'on' : '') + '"></i>')
+          .join('');
+        $('#lives').innerHTML = html;
+      }
+
+      function playMain() {
+        state.heardMain = true;
+        $('#play-main').disabled = true;
+        $('#play-main').textContent = '播放中…';
+        $('#wave').classList.add('live');
+        $('#wave-t').textContent = '嘈杂广播中 · 只抓任务信息';
+        speak(SCENE.mainAudio, 1.02, () => {
+          $('#wave').classList.remove('live');
+          $('#wave-t').textContent = '主音频结束 · 可介入或去判定';
+          $('#play-main').disabled = false;
+          $('#play-main').textContent = '▶ 再听主音频';
+          $('#to-judge').disabled = false;
+        });
+      }
+
+      function useIntervention(type) {
+        if (state.zeroMode) return;
+        if (state.interventionsLeft <= 0) {
+          alert('介入次数已用完。这正是策略决策训练——什么时候该问、该问什么。');
+          return;
+        }
+        if (!state.heardMain) {
+          alert('先听一遍主场景，再决定要不要介入。');
+          return;
+        }
+        state.interventionsLeft -= 1;
+        const efficiency =
+          type === 'CLARIFY' || type === 'CONFIRM'
+            ? 'HIGH'
+            : type === 'SLOW'
+              ? 'MID'
+              : 'LOW';
+        state.used.push({
+          type,
+          efficiency,
+          better: type === 'REPEAT' ? 'CLARIFY' : null
+        });
+        updateLives();
+        if (state.interventionsLeft <= 0) {
+          $$('#strat button').forEach((b) => (b.disabled = true));
+        }
+
+        const bubble = $('#branch-bubble');
+        const labels = {
+          REPEAT: '分支回应 · 再说一遍（换措辞，不是重播）',
+          SLOW: '分支回应 · 说慢点（重录，不是变速）',
+          CLARIFY: '分支回应 · B 还是 D',
+          CONFIRM: '分支回应 · 确认关键点'
+        };
+        bubble.innerHTML =
+          '<div class="tiny" style="opacity:.7;margin-bottom:4px">' +
+          labels[type] +
+          '</div>' +
+          SCENE.branches[type];
+        bubble.classList.add('show');
+        $('#wave').classList.add('live');
+        $('#wave-t').textContent = '角色正在回应…';
+        const rate = type === 'SLOW' ? 0.7 : 1;
+        speak(SCENE.branches[type], rate, () => {
+          $('#wave').classList.remove('live');
+          $('#wave-t').textContent = '回应结束';
+          $('#to-judge').disabled = false;
+        });
+      }
+
+      function maybeEnableSubmit() {
+        $('#submit-judge').disabled = !(state.a1 && state.a2);
+      }
+
+      function scoreRun() {
+        const taskHit =
+          (state.a1 === SCENE.answers.gate ? 1 : 0) +
+          (state.a2 === SCENE.answers.security ? 1 : 0);
+        const taskScore = taskHit / 2;
+        const usedN = state.used.length;
+        const maxN = SCENE.maxInterventions;
+        const high = state.used.filter((u) => u.efficiency === 'HIGH').length;
+        const adapt = usedN ? high / usedN : 1;
+        const efficiency =
+          taskScore > 0
+            ? (1 - usedN / Math.max(1, maxN)) * (0.5 + 0.5 * adapt)
+            : 0;
+        // distractor: self-correction trap + not_mentioned
+        let resist = 0.5;
+        if (state.a1 === 'B12') resist += 0.3; // passed self-correction (D12→B12)
+        if (state.a1 === 'D12') resist -= 0.25; // fell for correction trap
+        if (state.a2 === 'NA') resist -= 0.2; // wrong not-mentioned (broadcast did say)
+        if (state.a2 === 'NO') resist += 0.2;
+        resist = Math.max(0, Math.min(1, resist));
+        const total = 0.55 * taskScore + 0.25 * efficiency + 0.2 * resist;
+        return { taskHit, taskScore, efficiency, resist, total, usedN };
+      }
+
+      function renderReview() {
+        const s = scoreRun();
+        const ok = s.taskHit;
+        $('#task-result').textContent =
+          (ok === 2 ? '✅' : ok === 1 ? '🟡' : '❌') +
+          ' 任务完成 ' +
+          ok +
+          '/2';
+        $('#comp-line').textContent = state.comp + '%';
+        if (state.comp < 50 && ok >= 1) {
+          $('#enough-line').textContent =
+            '你的听懂率约 ' +
+            state.comp +
+            '% → 这完全够用。母语者在这个噪音下也听不到 100%。';
+        } else if (ok === 2) {
+          $('#enough-line').textContent =
+            '任务达成。记住：成功条件是把事办成，不是重建每一句原文。';
+        } else {
+          $('#enough-line').textContent =
+            '任务未完全达成。复盘关键片段，再试一次——可以换更高效的介入。';
+        }
+
+        $('#key-clips').innerHTML = SCENE.keyClips
+          .map(
+            (c, i) =>
+              '<div class="row between"><span class="tiny">' +
+              c.t +
+              ' 「' +
+              c.text +
+              '」</span><button type="button" class="clip-btn" data-clip="' +
+              i +
+              '">听</button></div>',
+          )
+          .join('');
+        $$('#key-clips [data-clip]').forEach((btn) => {
+          btn.onclick = () => {
+            const c = SCENE.keyClips[Number(btn.dataset.clip)];
+            speak(c.audio, 0.95);
+          };
+        });
+
+        if (!state.used.length) {
+          $('#strat-review').innerHTML =
+            '<div class="tiny muted">💬 策略</div><p style="margin:8px 0 0;line-height:1.45">你没有使用介入' +
+            (state.zeroMode ? '（零介入挑战）' : '') +
+            '。若任务完成，这是最干净的通关。</p>';
+        } else {
+          const u = state.used[0];
+          const tip =
+            u.type === 'REPEAT'
+              ? '更高效的选择：此处用「你是说 B 还是 D」可以只花约 8 秒。'
+              : u.efficiency === 'HIGH'
+                ? '这次介入很匹配你的信息缺口。'
+                : '下次先判断缺口类型，再选策略。';
+          $('#strat-review').innerHTML =
+            '<div class="tiny muted">💬 你用了 ' +
+            state.used.length +
+            ' 次介入</div><p style="margin:8px 0 0;line-height:1.45">→ ' +
+            tip +
+            '</p>';
+        }
+
+        $('#score-break').innerHTML =
+          '<div class="row between"><span>任务完成度 ×0.55</span><strong>' +
+          Math.round(s.taskScore * 100) +
+          '%</strong></div>' +
+          '<div class="row between"><span>策略效率 ×0.25</span><strong>' +
+          Math.round(s.efficiency * 100) +
+          '%</strong></div>' +
+          '<div class="row between"><span>干扰抵抗 ×0.20</span><strong>' +
+          Math.round(s.resist * 100) +
+          '%</strong></div>' +
+          '<div class="row between" style="margin-top:6px"><span>总分</span><strong>' +
+          Math.round(s.total * 100) +
+          '</strong></div>' +
+          '<div class="note" style="margin-top:8px">不计分：整体理解率、细节回忆、任务卡未涉及的信息。</div>';
+
+        if (ok === 2) state.cleared = true;
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#start-btn').onclick = () => {
+        resetRun(false);
+        show('task');
+      };
+      $('#zero-btn').onclick = () => {
+        resetRun(true);
+        show('task');
+      };
+      $('#to-listen').onclick = () => show('listen');
+      $('#exit-listen').onclick = () => {
+        if (confirm('离开本关将不记通关。确定返回？')) show('home');
+      };
+      $('#play-main').onclick = playMain;
+      $$('#strat [data-iv]').forEach((btn) => {
+        btn.onclick = () => useIntervention(btn.dataset.iv);
+      });
+      $('#to-judge').onclick = () => {
+        state.a1 = null;
+        state.a2 = null;
+        $$('#q1 .choice, #q2 .choice').forEach((c) => c.classList.remove('on'));
+        $('#comp').value = 45;
+        $('#comp-val').textContent = '45%';
+        state.comp = 45;
+        maybeEnableSubmit();
+        show('judge');
+      };
+      $$('#q1 .choice').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#q1 .choice').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.a1 = btn.dataset.a;
+          maybeEnableSubmit();
+        };
+      });
+      $$('#q2 .choice').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#q2 .choice').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.a2 = btn.dataset.b;
+          maybeEnableSubmit();
+        };
+      });
+      $('#comp').oninput = (e) => {
+        state.comp = Number(e.target.value);
+        $('#comp-val').textContent = state.comp + '%';
+      };
+      $('#submit-judge').onclick = () => show('review');
+      $('#replay-zero').onclick = () => {
+        resetRun(true);
+        show('task');
+      };
+
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
