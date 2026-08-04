@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>弦外之音 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1c1a22;
+      --card: #f7f5f2;
+      --line: rgba(28, 26, 34, 0.12);
+      --slate: #3a4558;
+      --slate-deep: #232b38;
+      --rose: #a84d4d;
+      --rose-soft: #f0d8d4;
+      --sage: #4a6b5a;
+      --sand: #e2d8c8;
+      --good: #3d7358;
+      --mid: #a07830;
+      --font-ui: 'Figtree', system-ui, sans-serif;
+      --font-display: 'Cormorant Garamond', Georgia, serif;
+      --shadow: 0 18px 46px rgba(28, 26, 34, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(980px 440px at 0% -8%, #d5dde8 0%, transparent 55%),
+        radial-gradient(820px 400px at 100% 0%, #e8d5d0 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7e1 0%, #dce2e9 50%, #f0ebe6 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 36px; gap: 12px; }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.7rem, 3.2vw, 2.2rem); font-weight: 600; }
+    .caption p { margin: 0; color: rgba(28,26,34,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%); text-align: center; font-size: 13px; color: rgba(28,26,34,.62);
+      background: rgba(247,245,242,.72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%); height: min(860px, calc(100vh - 150px)); min-height: 640px;
+      background: linear-gradient(180deg, #f5f2ed, #e8e4dc); border-radius: 34px;
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .status { display: flex; justify-content: space-between; padding: 14px 22px 4px; font-size: 12px; font-weight: 600; color: rgba(28,26,34,.48); }
+    .screen { display: none; flex: 1; overflow: auto; padding: 8px 18px 20px; flex-direction: column; gap: 12px; animation: up .28s ease; }
+    .screen.on { display: flex; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .brand { font-family: var(--font-display); font-size: 1.65rem; font-weight: 600; letter-spacing: -0.01em; }
+    .muted { color: rgba(28,26,34,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; }
+    .icon-btn { min-width: 36px; min-height: 36px; border-radius: 11px; background: rgba(28,26,34,.06); font-weight: 600; }
+    .linkish { background: transparent; color: rgba(28,26,34,.55); padding: 6px; }
+    .cta {
+      width: 100%; min-height: 48px; border-radius: 14px; background: var(--slate); color: #f5f6f8;
+      font-weight: 700; padding: 13px 16px;
+    }
+    .cta.secondary { background: transparent; color: var(--slate-deep); border: 1px solid rgba(58,69,88,.28); }
+    .cta.rose { background: var(--rose); color: #fff8f6; }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.dark { background: linear-gradient(150deg, #232b38, #3a4558); color: #f5f6f8; border: 0; }
+    .panel.warn { background: #f2e8d8; border-color: rgba(160,120,48,.28); }
+    .panel.sage { background: #e6efe9; border-color: rgba(74,107,90,.22); }
+    .panel.rose { background: #f7ebe9; border-color: rgba(168,77,77,.22); }
+    .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: var(--sand); font-size: 12px; font-weight: 700; color: #5c4528; }
+    .chip.ghost { background: rgba(28,26,34,.06); color: var(--ink); }
+    .chip.on { background: var(--slate); color: #fff; }
+    .wave {
+      height: 88px; border-radius: 16px; display: grid; place-items: center; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(58,69,88,.12), rgba(58,69,88,.03)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(58,69,88,.14) 8px 10px);
+    }
+    .wave.live::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(168,77,77,.2), transparent);
+      animation: sweep 1.25s linear infinite;
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .choice {
+      width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card); font-weight: 600;
+    }
+    .choice.on { border-color: var(--slate); background: #e8ecf2; }
+    .choice.hit { border-color: var(--good); background: #dff0e6; }
+    .choice.miss { border-color: var(--rose); background: #f7e6e1; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .nav { display: none; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); padding: 10px 12px 16px; background: rgba(247,245,242,.78); }
+    .nav.show { display: grid; }
+    .nav span { text-align: center; font-size: 12px; color: rgba(28,26,34,.4); padding: 6px; }
+    .nav span.on { color: var(--slate-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(28,26,34,.5); line-height: 1.45; }
+    .metric { font-family: var(--font-display); font-size: 2.1rem; font-weight: 600; color: var(--slate-deep); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat strong { display: block; font-family: var(--font-display); font-size: 1.4rem; margin-top: 4px; }
+    .gate { padding: 10px 12px; border-radius: 12px; background: #e6efe9; border: 1px solid rgba(61,115,88,.25); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .gate.warn { background: #f2e8d8; border-color: rgba(160,120,48,.28); }
+    .culture {
+      font-size: 11px; line-height: 1.45; color: rgba(28,26,34,.62);
+      padding: 8px 10px; border-radius: 10px; background: rgba(28,26,34,.04);
+    }
+    .timeline {
+      position: relative; height: 72px; border-radius: 14px; background: #fff;
+      border: 1px solid var(--line); cursor: crosshair; overflow: hidden;
+      background-image:
+        repeating-linear-gradient(90deg, transparent 0 11px, rgba(58,69,88,.1) 11px 12px),
+        linear-gradient(180deg, #f3f1ec, #fff);
+    }
+    .timeline .win {
+      position: absolute; top: 10px; bottom: 10px; border-radius: 6px;
+      background: rgba(74,107,90,.18); border: 1px dashed rgba(74,107,90,.45);
+      opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .timeline.reveal .win { opacity: 1; }
+    .timeline .mark {
+      position: absolute; top: 8px; bottom: 8px; width: 3px; margin-left: -1.5px;
+      background: var(--rose); border-radius: 2px; z-index: 2;
+    }
+    .timeline .mark.hit { background: var(--good); box-shadow: 0 0 0 3px rgba(61,115,88,.2); }
+    .timeline .mark.miss { background: var(--rose); opacity: .7; }
+    .timeline-label { display: flex; justify-content: space-between; font-size: 11px; color: rgba(28,26,34,.45); margin-top: 4px; }
+    .layer {
+      border-radius: 12px; border: 1px solid var(--line); background: #fff; padding: 10px 12px;
+      text-align: left; width: 100%;
+    }
+    .layer.on { border-color: var(--slate); background: #eef1f6; }
+    .layer .k { font-size: 11px; font-weight: 700; color: var(--rose); letter-spacing: .04em; text-transform: uppercase; }
+    .ab-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ab-btn {
+      padding: 14px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card);
+      font-weight: 700; min-height: 88px;
+    }
+    .ab-btn.on { border-color: var(--slate); background: #e8ecf2; }
+    .ab-btn.hit { border-color: var(--good); background: #dff0e6; }
+    .ab-btn.miss { border-color: var(--rose); background: #f7e6e1; }
+    .dot-row { display: flex; gap: 5px; }
+    .dot-row i { width: 10px; height: 10px; border-radius: 50%; background: rgba(28,26,34,.12); }
+    .dot-row i.done { background: var(--sage); }
+    .dot-row i.now { background: var(--rose); box-shadow: 0 0 0 3px rgba(168,77,77,.2); }
+    .clue-dot {
+      display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      margin: 2px; background: rgba(28,26,34,.06);
+    }
+    .clue-dot.lit { background: rgba(168,77,77,.14); color: #7a3030; }
+    .clue-dot.empty { opacity: .45; }
+    .hazard {
+      display: grid; grid-template-columns: 1.1fr .9fr; gap: 6px; padding: 8px 0;
+      border-bottom: 1px solid var(--line); font-size: 12px;
+    }
+    .hazard:last-child { border-bottom: 0; }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>弦外之音</h1>
+      <p>第四个技巧模块 · 问的不是他说了什么，是他真正的意思</p>
+    </div>
+    <div class="hint">双击打开即可。主指标是依据命中率——蒙对态度很容易，指认依据不能蒙。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">弦外之音</div>
+          <div class="muted tiny">技巧线 · 第 5 周 · 副语言与语用</div>
+        </div>
+        <div class="gate" id="gate">
+          <span>解码门槛 ≥55% · 当前 61%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">专属主指标</div>
+          <div class="metric" style="color:#f5f6f8;margin:6px 0">依据命中率</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            三选一有 33% 基线；指认「从哪儿听出来」不能蒙。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">依据命中</span><strong>41%</strong></div>
+          <div class="stat"><span class="tiny muted">态度判定</span><strong>67%</strong><div class="note">辅助指标</div></div>
+        </div>
+        <div class="panel warn tiny" id="gate-msg">
+          框架：这是礼貌策略的语言标记——汉语也有「再说吧」「我看看」。不做「英语人很虚伪」。
+        </div>
+        <div class="panel sage tiny">打卡：完成至少 1 题的依据指认（阶段 2）。只选态度不算。</div>
+        <button class="cta rose" type="button" id="start-btn">开始今日 · 4 短对话 + A/B</button>
+      </section>
+
+      <section class="screen" id="s-stance">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>态度判定</strong>
+          <span class="tiny muted" id="stance-prog">1/4</span>
+        </div>
+        <div class="dot-row" id="dots"></div>
+        <div class="culture" id="culture"></div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">无文字稿 · 只听声音</span></div>
+        <button class="cta" type="button" id="play-item">▶ 播放对话</button>
+        <div class="panel">
+          <div class="tiny muted" id="stance-q">他对这个提议的态度是？</div>
+          <div class="stack" style="margin-top:8px" id="stance-choices"></div>
+        </div>
+        <div class="footer">
+          <button class="cta secondary" type="button" id="to-evidence" disabled>重听并指认依据</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-evidence">
+        <div class="topbar">
+          <button class="icon-btn" type="button" id="back-stance">←</button>
+          <strong>依据指认</strong>
+          <span class="tiny muted">核心步骤</span>
+        </div>
+        <div class="panel rose tiny">在时间轴上点出「你是从哪儿听出来的」。点击上限 = 证据窗 + 1。蒙对态度没用。</div>
+        <button class="cta secondary" type="button" id="replay-ev">▶ 重听同一段</button>
+        <div>
+          <div class="timeline" id="timeline"></div>
+          <div class="timeline-label"><span>0s</span><span id="tl-end">—</span></div>
+        </div>
+        <div class="row between tiny"><span class="muted">可点证据窗</span><strong id="ev-count">—</strong></div>
+        <div class="row between tiny"><span class="muted">你命中</span><strong id="ev-hit">0</strong></div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-layers" disabled>看四层线索</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-layers">
+        <div class="topbar">
+          <span class="tiny muted">线索叠加</span>
+          <strong>四条线索同向？</strong>
+          <span class="tiny muted">切片可听</span>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">判定</div>
+          <div style="font-family:var(--font-display);font-size:1.5rem;margin:4px 0" id="layer-verdict">—</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45" id="layer-note"></p>
+        </div>
+        <div class="stack" id="layers"></div>
+        <div class="culture" id="layer-culture"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="layers-next">下一题</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-ab">
+        <div class="topbar">
+          <span class="tiny muted">A/B 对照</span>
+          <strong>同一句话，态度翻转</strong>
+          <span class="tiny muted">最高效率</span>
+        </div>
+        <div class="panel warn tiny">变量只剩语调/迟疑。盲听后判断哪个是赞成、哪个是婉拒。</div>
+        <div class="ab-box">
+          <button class="ab-btn" type="button" id="play-a">▶ 版本 A<br><span class="tiny muted">先听</span></button>
+          <button class="ab-btn" type="button" id="play-b">▶ 版本 B<br><span class="tiny muted">先听</span></button>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">哪个是婉拒？</div>
+          <div class="stack" style="margin-top:8px">
+            <button class="choice" type="button" data-ab="A">版本 A</button>
+            <button class="choice" type="button" data-ab="B">版本 B</button>
+          </div>
+        </div>
+        <div class="panel sage tiny" id="ab-tip" style="display:none"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="ab-next" disabled>继续</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:4px" id="done-title">听出未说出口的</div>
+        <div class="panel dark" style="text-align:center">
+          <div class="tiny" style="opacity:.75">依据命中率</div>
+          <div class="metric" style="color:#f5f6f8;margin:8px 0" id="done-ev">—</div>
+          <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="done-msg"></p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">态度判定</span><strong id="done-stance">—</strong></div>
+          <div class="stat"><span class="tiny muted">打卡</span><strong id="done-check" style="font-size:1.05rem">—</strong></div>
+        </div>
+        <div class="panel tiny">迁移：3 分钟职场长对话里「识别未明说的反对」。态度对但依据空 = 还没练到。</div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-clues">看线索表 / 高危表达</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-clues">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>线索表</strong>
+          <span class="tiny muted" id="clue-count">—</span>
+        </div>
+        <div class="stack" id="clue-groups"></div>
+        <div class="panel">
+          <div class="tiny muted">高危表达（误判代价）</div>
+          <div style="margin-top:6px" id="hazards"></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>线索</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STANCE_LABEL = {
+        favor: '赞成',
+        reserved: '有保留',
+        refuse: '婉拒',
+        focus_he: '对比：是别人（不是他）',
+        focus_stole: '对比：动作不是偷',
+        certain: '其实很确定',
+        uncertain: '真的不确定'
+      };
+
+      const ITEMS = [
+        {
+          id: 'itm1',
+          category: 'contrastive_stress',
+          register: 'classroom_demo',
+          culture_note: '教学演示句。对比重音改变命题对比集——判定完全客观，用来建立对模块的信任。',
+          audio: "I didn't say he stole it.",
+          duration: 2.4,
+          question: '对比重音落在哪儿？这句话在否认什么？',
+          choices: [
+            { id: 'focus_he', label: '他——否认的是「那个人是他」' },
+            { id: 'focus_stole', label: '偷——否认的是「动作是偷」' },
+            { id: 'favor', label: '没有对比，只是普通陈述' }
+          ],
+          gold_stance: 'focus_he',
+          // stress on HE — approx mid of utterance
+          evidence: [
+            { id: 'ev1', start: 0.45, end: 0.72, type: 'stress', detail: '重音落在 HE（非 stole / it）', slice: 'HE' },
+            { id: 'ev2', start: 0.1, end: 0.4, type: 'lexical', detail: "didn't say 保留了「有人这么暗示过」", slice: "I didn't say" }
+          ],
+          layers: [
+            { type: '重音', detail: '对比焦点在 HE → 对比集是「人物」' },
+            { type: '词汇', detail: "didn't say = 我没明说，但暗示可能存在" },
+            { type: '语调', detail: '降调收束，命题焦点已锁定' },
+            { type: '停顿', detail: '本句几乎无停顿——信息一次给清' }
+          ],
+          verdict: '对比焦点：否认「是他」',
+          note: '客观类打底。I didn\'t say HE stole it ≠ I didn\'t say he STOLE it。',
+          cluesLit: ['stress_focus']
+        },
+        {
+          id: 'itm2',
+          category: 'hedged_refusal',
+          register: 'workplace_uk',
+          culture_note: '场景：英式职场。同样的话在德语区或以色列职场通常会被直接说出来。',
+          audio: 'That could work, I guess. Let me think about it.',
+          duration: 4.2,
+          question: '他对这个提议的态度是？',
+          choices: [
+            { id: 'favor', label: '赞成' },
+            { id: 'reserved', label: '有保留' },
+            { id: 'refuse', label: '婉拒' }
+          ],
+          gold_stance: 'refuse',
+          evidence: [
+            { id: 'ev1', start: 0.35, end: 0.95, type: 'intonation', detail: "fall-rise on 'work'", slice: 'could work' },
+            { id: 'ev2', start: 1.1, end: 1.7, type: 'lexical', detail: 'I guess — hedge', slice: 'I guess' },
+            { id: 'ev3', start: 2.2, end: 3.1, type: 'pause', detail: '迟疑后 Let me think about it', slice: 'Let me think about it' }
+          ],
+          layers: [
+            { type: '语调', detail: 'fall-rise on work → 我说 A，但还有没说的 B' },
+            { type: '停顿', detail: 'think 前迟疑 ≈ 0.6s' },
+            { type: '词汇', detail: 'could · I guess 双重 hedge' },
+            { type: '重音', detail: 'THINK about it（非 think ABOUT it）' }
+          ],
+          verdict: '婉拒',
+          note: '四条线索同向。这是礼貌拒绝的典型组合——汉语「我再看看」同类。',
+          cluesLit: ['fall_rise', 'hedge_guess', 'pause_before'],
+          abAfter: true
+        },
+        {
+          id: 'itm3',
+          category: 'reluctant_accept',
+          register: 'workplace_us',
+          culture_note: '场景：美式 1:1。短句 + 停顿标记不情愿，不是热情接受。',
+          audio: "Friday. Okay. Sure.",
+          duration: 3.0,
+          question: '他对周五截止的态度是？',
+          choices: [
+            { id: 'favor', label: '痛快接受' },
+            { id: 'reserved', label: '接受但不情愿' },
+            { id: 'refuse', label: '婉拒' }
+          ],
+          gold_stance: 'reserved',
+          evidence: [
+            { id: 'ev1', start: 0.0, end: 0.7, type: 'pause', detail: 'Friday. 后切断，短句堆叠', slice: 'Friday.' },
+            { id: 'ev2', start: 1.0, end: 2.2, type: 'intonation', detail: 'Okay / Sure 低 key、平淡', slice: 'Okay. Sure.' }
+          ],
+          layers: [
+            { type: '停顿', detail: '句号式切断，不是流畅附和' },
+            { type: '语调', detail: 'low key = 顺理成章地结束话题，不想展开' },
+            { type: '词汇', detail: 'Okay / Sure 字面同意' },
+            { type: '重音', detail: '无热情上扬；信息焦点很弱' }
+          ],
+          verdict: '接受但不情愿',
+          note: '字面是同意。停顿与短句才是线索——「周五。行。好。」',
+          cluesLit: ['low_key', 'pause_before']
+        },
+        {
+          id: 'itm4',
+          category: 'academic_hedge',
+          register: 'academic_seminar',
+          culture_note: '场景：学术组会。开场 hedge 常是礼貌铺垫，说话人其实非常确定。',
+          audio: 'I might be wrong, but the data clearly shows a drop.',
+          duration: 4.0,
+          question: '说话人对「数据下降」有多确定？',
+          choices: [
+            { id: 'uncertain', label: '真的不确定' },
+            { id: 'certain', label: '其实很确定（礼貌铺垫）' },
+            { id: 'refuse', label: '在婉拒讨论' }
+          ],
+          gold_stance: 'certain',
+          evidence: [
+            { id: 'ev1', start: 0.0, end: 1.0, type: 'lexical', detail: 'I might be wrong, but… 礼貌开场', slice: 'I might be wrong, but' },
+            { id: 'ev2', start: 1.6, end: 2.6, type: 'stress', detail: 'clearly 承载确定性', slice: 'clearly shows' }
+          ],
+          layers: [
+            { type: '词汇', detail: 'might 是礼貌，不是真怀疑' },
+            { type: '重音', detail: 'CLEARLY shows — 确定性落点' },
+            { type: '语调', detail: 'but 后转入宣称调（降）' },
+            { type: '停顿', detail: 'but 后几乎无迟疑，主张已备好' }
+          ],
+          verdict: '其实很确定',
+          note: '留学高代价误判：把学术 hedge 听成「他也不确定」。',
+          cluesLit: ['hedge_might', 'stress_focus']
+        }
+      ];
+
+      const AB = {
+        prompt: 'That could work',
+        a: { label: 'A', audio: 'That could work.', stance: 'favor', note: '平调 + 无 hedge → 赞成' },
+        b: { label: 'B', audio: 'That could work…', stance: 'refuse', note: '降升调 + 拖长迟疑 → 婉拒' },
+        goldRefuse: 'B'
+      };
+
+      const CLUE_BANK = {
+        intonation: {
+          label: '语调',
+          items: [
+            { id: 'fall_rise', surface: 'fall-rise 保留', lit: false },
+            { id: 'low_key', surface: 'low key 结束', lit: false },
+            { id: 'high_key', surface: 'high key 对比', lit: false },
+            { id: 'level_tone', surface: 'level tone 冷淡', lit: false }
+          ]
+        },
+        pause: {
+          label: '停顿',
+          items: [
+            { id: 'pause_before', surface: '应答前迟疑', lit: false },
+            { id: 'mid_hes', surface: '句中犹豫', lit: false },
+            { id: 'long_silence', surface: '过长的沉默', lit: false }
+          ]
+        },
+        lexical: {
+          label: '词汇',
+          items: [
+            { id: 'hedge_guess', surface: 'I guess / kind of', lit: false },
+            { id: 'hedge_might', surface: 'could / might', lit: false },
+            { id: 'to_be_fair', surface: 'to be fair', lit: false },
+            { id: 'if_you_like', surface: 'if you like', lit: false }
+          ]
+        },
+        stress: {
+          label: '重音',
+          items: [
+            { id: 'stress_focus', surface: '对比焦点', lit: false },
+            { id: 'aux_did', surface: '强调助动词 (I DID)', lit: false },
+            { id: 'neg_scope', surface: '否定辖域', lit: false }
+          ]
+        }
+      };
+
+      const HAZARDS = [
+        { say: 'Let me think about it.', literal: '我考虑一下', real: '通常是拒绝', cost: '高' },
+        { say: "That's interesting.", literal: '有意思', real: '常为保留/不认同', cost: '高' },
+        { say: 'I might be wrong, but…', literal: '我可能错了', real: '说话人很确定', cost: '中' },
+        { say: 'I hear you.', literal: '我听到了', real: '不同意但不争', cost: '高' },
+        { say: 'We should catch up sometime.', literal: '找时间聊', real: '客套，无具体意图', cost: '低' }
+      ];
+
+      const state = {
+        decodeOk: true,
+        idx: 0,
+        heard: false,
+        stance: null,
+        clicks: [], // {pct, hitId|null}
+        layerHeard: {},
+        results: [], // per item
+        abDone: false,
+        abChoice: null,
+        abHeard: { A: false, B: false },
+        checkin: false
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US|en-GB/i.test(v.lang) && /Google|Samantha|Jenny|Aria|Daniel/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), Math.min(2200, 55 * text.split(/\s+/).length));
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 0.95;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        stopSpeak();
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          stance: 's-stance',
+          evidence: 's-evidence',
+          layers: 's-layers',
+          ab: 's-ab',
+          done: 's-done',
+          clues: 's-clues'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') updateGate();
+        if (name === 'done') renderDone();
+        if (name === 'clues') renderClues();
+      }
+
+      function updateGate() {
+        const g = $('#gate');
+        if (state.decodeOk) {
+          g.className = 'gate';
+          g.querySelector('span').textContent = '解码门槛 ≥55% · 当前 61% · 可进训练队列';
+          $('#gate-msg').textContent =
+            '框架：礼貌策略的语言标记——汉语也有「再说吧」「我看看」。C1 仍有收益；付费意愿最强的模块。';
+          $('#start-btn').textContent = '开始今日 · 4 短对话 + A/B';
+        } else {
+          g.className = 'gate warn';
+          g.querySelector('span').textContent = '解码准确率 49% · 未达门槛（需 ≥55%）';
+          $('#gate-msg').textContent = '体验档仍可试。态度在声音里；解码不稳会把语用问题误判成「没听清」。';
+          $('#start-btn').textContent = '体验档 · 仍可试做';
+        }
+      }
+
+      function renderDots() {
+        $('#dots').innerHTML = ITEMS.map((_, i) => {
+          let cls = '';
+          if (i < state.idx) cls = 'done';
+          else if (i === state.idx) cls = 'now';
+          return '<i class="' + cls + '"></i>';
+        }).join('');
+      }
+
+      function startSession() {
+        state.idx = 0;
+        state.results = [];
+        state.abDone = false;
+        state.checkin = false;
+        loadStance();
+        show('stance');
+      }
+
+      function loadStance() {
+        const item = ITEMS[state.idx];
+        state.heard = false;
+        state.stance = null;
+        state.clicks = [];
+        state.layerHeard = {};
+        renderDots();
+        $('#stance-prog').textContent = state.idx + 1 + '/' + ITEMS.length;
+        $('#culture').textContent = item.culture_note;
+        $('#stance-q').textContent = item.question;
+        $('#wave').className = 'wave';
+        $('#wave-t').textContent = '无文字稿 · 只听声音';
+        $('#to-evidence').disabled = true;
+        $('#stance-choices').innerHTML = item.choices
+          .map(
+            (c) =>
+              '<button class="choice" type="button" data-s="' +
+              c.id +
+              '">' +
+              c.label +
+              '</button>',
+          )
+          .join('');
+        $$('#stance-choices .choice').forEach((btn) => {
+          btn.onclick = () => {
+            if (!state.heard) {
+              alert('请先完整听一遍（无文字）。');
+              return;
+            }
+            $$('#stance-choices .choice').forEach((b) => b.classList.remove('on'));
+            btn.classList.add('on');
+            state.stance = btn.dataset.s;
+            $('#to-evidence').disabled = false;
+          };
+        });
+      }
+
+      function playCurrent() {
+        const item = ITEMS[state.idx];
+        $('#wave').className = 'wave live';
+        $('#wave-t').textContent = '播放中…';
+        $('#play-item').disabled = true;
+        speak(item.audio, 0.95, () => {
+          $('#wave').className = 'wave';
+          $('#wave-t').textContent = '播放结束 · 选态度';
+          $('#play-item').disabled = false;
+          state.heard = true;
+        });
+      }
+
+      function openEvidence() {
+        const item = ITEMS[state.idx];
+        show('evidence');
+        $('#tl-end').textContent = item.duration.toFixed(1) + 's';
+        $('#ev-count').textContent = item.evidence.length + ' 个 · 最多点 ' + (item.evidence.length + 1) + ' 次';
+        $('#ev-hit').textContent = '0';
+        $('#to-layers').disabled = true;
+        state.clicks = [];
+        const tl = $('#timeline');
+        tl.className = 'timeline';
+        tl.innerHTML = item.evidence
+          .map((ev) => {
+            const left = (ev.start / item.duration) * 100;
+            const width = ((ev.end - ev.start) / item.duration) * 100;
+            return (
+              '<div class="win" data-ev="' +
+              ev.id +
+              '" style="left:' +
+              left +
+              '%;width:' +
+              Math.max(width, 4) +
+              '%"></div>'
+            );
+          })
+          .join('');
+        tl.onclick = (e) => {
+          if (state.clicks.length >= item.evidence.length + 1) return;
+          const rect = tl.getBoundingClientRect();
+          const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+          const t = pct * item.duration;
+          let hitId = null;
+          item.evidence.forEach((ev) => {
+            const lo = Math.max(0, ev.start - 0.3);
+            const hi = ev.end + 0.5;
+            if (t >= lo && t <= hi) hitId = ev.id;
+          });
+          // one window counts once
+          if (hitId && state.clicks.some((c) => c.hitId === hitId)) hitId = null;
+          state.clicks.push({ pct, hitId });
+          const mark = document.createElement('div');
+          mark.className = 'mark ' + (hitId ? 'hit' : 'miss');
+          mark.style.left = pct * 100 + '%';
+          tl.appendChild(mark);
+          const hits = new Set(state.clicks.filter((c) => c.hitId).map((c) => c.hitId)).size;
+          $('#ev-hit').textContent = hits + ' / ' + item.evidence.length;
+          if (state.clicks.length >= 1) $('#to-layers').disabled = false;
+        };
+      }
+
+      function openLayers() {
+        const item = ITEMS[state.idx];
+        const stanceOk = state.stance === item.gold_stance;
+        const hitIds = new Set(state.clicks.filter((c) => c.hitId).map((c) => c.hitId));
+        const evHit = hitIds.size / item.evidence.length;
+        if (state.clicks.length >= 1) state.checkin = true;
+
+        state.results.push({
+          id: item.id,
+          stanceOk,
+          evHit,
+          hitN: hitIds.size,
+          evN: item.evidence.length
+        });
+
+        // light clues if evidence types matched
+        (item.cluesLit || []).forEach((cid) => {
+          Object.values(CLUE_BANK).forEach((g) => {
+            g.items.forEach((it) => {
+              if (it.id === cid && hitIds.size > 0) it.lit = true;
+            });
+          });
+        });
+
+        show('layers');
+        $('#timeline') && $('#timeline').classList.add('reveal');
+        // reveal windows on evidence screen for learning — already left
+        $('#layer-verdict').textContent = item.verdict;
+        $('#layer-note').textContent = item.note;
+        $('#layer-culture').textContent = item.culture_note;
+
+        // show stance feedback inline
+        const stanceLine =
+          (stanceOk ? '态度判定 ✓ · ' : '态度判定 ✗（你选了「' + (STANCE_LABEL[state.stance] || state.stance) + '」）· ') +
+          '依据命中 ' +
+          Math.round(evHit * 100) +
+          '%';
+        $('#layer-note').textContent = stanceLine + ' ' + item.note;
+
+        $('#layers').innerHTML = item.layers
+          .map((L, i) => {
+            const ev = item.evidence[i] || item.evidence[0];
+            return (
+              '<button class="layer" type="button" data-slice="' +
+              (ev ? ev.slice : item.audio) +
+              '"><div class="k">' +
+              L.type +
+              '</div><div style="margin-top:4px;font-weight:600">' +
+              L.detail +
+              '</div><div class="note" style="margin-top:4px">点此听切片</div></button>'
+            );
+          })
+          .join('');
+        // also reveal which windows existed
+        $('#layers').insertAdjacentHTML(
+          'beforeend',
+          '<div class="panel tiny">证据窗：' +
+            item.evidence
+              .map((e) => e.type + ' @' + e.start.toFixed(1) + 's' + (hitIds.has(e.id) ? ' ✓' : ' · 你未点中'))
+              .join('；') +
+            '</div>',
+        );
+        $$('#layers .layer').forEach((btn) => {
+          btn.onclick = () => {
+            $$('#layers .layer').forEach((b) => b.classList.remove('on'));
+            btn.classList.add('on');
+            speak(btn.dataset.slice, 0.9);
+          };
+        });
+
+        $('#layers-next').textContent =
+          item.abAfter && !state.abDone
+            ? '先做 A/B 对照'
+            : state.idx < ITEMS.length - 1
+              ? '下一题'
+              : '看本次结果';
+      }
+
+      function afterLayers() {
+        const item = ITEMS[state.idx];
+        if (item.abAfter && !state.abDone) {
+          openAB();
+          return;
+        }
+        if (state.idx < ITEMS.length - 1) {
+          state.idx += 1;
+          loadStance();
+          show('stance');
+        } else {
+          show('done');
+        }
+      }
+
+      function openAB() {
+        state.abChoice = null;
+        state.abHeard = { A: false, B: false };
+        show('ab');
+        $('#ab-tip').style.display = 'none';
+        $('#ab-next').disabled = true;
+        $$('#s-ab .choice').forEach((b) => {
+          b.className = 'choice';
+          b.disabled = false;
+        });
+        $('#play-a').className = 'ab-btn';
+        $('#play-b').className = 'ab-btn';
+      }
+
+      function renderDone() {
+        const n = state.results.length;
+        const ev =
+          n > 0 ? state.results.reduce((s, r) => s + r.evHit, 0) / n : 0;
+        const st =
+          n > 0 ? state.results.filter((r) => r.stanceOk).length / n : 0;
+        $('#done-ev').textContent = Math.round(ev * 100) + '%';
+        $('#done-stance').textContent = Math.round(st * 100) + '%';
+        $('#done-check').textContent = state.checkin ? '已打卡 ✓' : '未打卡';
+        if (!state.decodeOk) {
+          $('#done-title').textContent = '体验档';
+          $('#done-msg').textContent = '优先把解码拉到 55% 以上。语用训练建立在「词已听清」之上。';
+        } else if (ev >= 0.6) {
+          $('#done-title').textContent = '听出未说出口的';
+          $('#done-msg').textContent =
+            '依据命中稳住了。迁移看长对话里的「未明说反对」——态度对但说不出依据，等于还不会复用。';
+        } else if (st > ev + 0.25) {
+          $('#done-title').textContent = '蒙对了态度';
+          $('#done-msg').textContent =
+            '态度判定高于依据命中——主指标会拦住刷分。回到波形上找 fall-rise / hedge / 停顿。';
+        } else {
+          $('#done-title').textContent = '线索还没显性化';
+          $('#done-msg').textContent =
+            '把直觉变成可点的窗：语调、停顿、模糊限制语、重音。A/B 对照是单位时间最高效的训练。';
+        }
+      }
+
+      function renderClues() {
+        let lit = 0;
+        let total = 0;
+        $('#clue-groups').innerHTML = Object.values(CLUE_BANK)
+          .map((g) => {
+            const row = g.items
+              .map((it) => {
+                total += 1;
+                if (it.lit) lit += 1;
+                return (
+                  '<span class="clue-dot ' +
+                  (it.lit ? 'lit' : 'empty') +
+                  '">' +
+                  (it.lit ? '●' : '○') +
+                  ' ' +
+                  it.surface +
+                  '</span>'
+                );
+              })
+              .join('');
+            return (
+              '<div class="panel"><div class="tiny muted">' +
+              g.label +
+              '</div><div style="margin-top:8px">' +
+              row +
+              '</div></div>'
+            );
+          })
+          .join('');
+        $('#clue-count').textContent = '点亮 ' + lit + ' / ' + total;
+        $('#hazards').innerHTML = HAZARDS.map(
+          (h) =>
+            '<div class="hazard"><div><strong>' +
+            h.say +
+            '</strong><div class="note">字面：' +
+            h.literal +
+            '</div></div><div>通常：' +
+            h.real +
+            '<div class="note">代价 ' +
+            h.cost +
+            '</div></div></div>',
+        ).join('');
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGate();
+      };
+      $('#start-btn').onclick = () => startSession();
+      $('#play-item').onclick = () => playCurrent();
+      $('#to-evidence').onclick = () => openEvidence();
+      $('#back-stance').onclick = () => show('stance');
+      $('#replay-ev').onclick = () => {
+        const item = ITEMS[state.idx];
+        speak(item.audio, 0.95);
+      };
+      $('#to-layers').onclick = () => {
+        // reveal windows briefly by flipping class before leaving
+        $('#timeline').classList.add('reveal');
+        openLayers();
+      };
+      $('#layers-next').onclick = () => afterLayers();
+      $('#play-a').onclick = () => {
+        state.abHeard.A = true;
+        speak(AB.a.audio, 0.92);
+      };
+      $('#play-b').onclick = () => {
+        state.abHeard.B = true;
+        // slightly slower + ellipsis feel
+        speak(AB.b.audio + ' hmm.', 0.85);
+      };
+      $$('#s-ab .choice').forEach((btn) => {
+        btn.onclick = () => {
+          if (!state.abHeard.A || !state.abHeard.B) {
+            alert('请先盲听 A 和 B 两个版本。');
+            return;
+          }
+          state.abChoice = btn.dataset.ab;
+          state.abDone = true;
+          $$('#s-ab .choice').forEach((b) => {
+            b.classList.remove('on', 'hit', 'miss');
+            if (b.dataset.ab === AB.goldRefuse) b.classList.add('gold');
+          });
+          btn.classList.add('on');
+          const ok = state.abChoice === AB.goldRefuse;
+          btn.classList.add(ok ? 'hit' : 'miss');
+          $('#ab-tip').style.display = 'block';
+          $('#ab-tip').textContent =
+            (ok ? '对。' : '金标是版本 B。') +
+            ' A：' +
+            AB.a.note +
+            '｜B：' +
+            AB.b.note;
+          $('#ab-next').disabled = false;
+        };
+      });
+      $('#ab-next').onclick = () => {
+        if (state.idx < ITEMS.length - 1) {
+          state.idx += 1;
+          loadStance();
+          show('stance');
+        } else {
+          show('done');
+        }
+      };
+      $('#to-clues').onclick = () => show('clues');
+
+      updateGate();
+    })();
+  </script>
+</body>
+</html>
