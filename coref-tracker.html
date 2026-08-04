@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>指代追踪器 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a2230;
+      --card: #fffcf6;
+      --line: rgba(26,34,48,.12);
+      --navy: #2c3f55;
+      --navy-deep: #1a2a3a;
+      --coral: #c45c42;
+      --teal: #2a6f65;
+      --sand: #e8d6bd;
+      --good: #3d7a55;
+      --mid: #b8892d;
+      --font-ui: 'Manrope', system-ui, sans-serif;
+      --font-display: 'Source Serif 4', Georgia, serif;
+      --shadow: 0 18px 46px rgba(26,34,48,.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 460px at 0% -10%, #d4e0ea 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #ecd8c2 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7de 0%, #dde5eb 48%, #f1ebe3 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 36px; gap: 12px; }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 650; }
+    .caption p { margin: 0; color: rgba(26,34,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%); text-align: center; font-size: 13px; color: rgba(26,34,48,.62);
+      background: rgba(255,252,246,.72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%); height: min(860px, calc(100vh - 150px)); min-height: 640px;
+      background: linear-gradient(180deg, #f7f4ec, #ebe7de); border-radius: 34px;
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .status { display: flex; justify-content: space-between; padding: 14px 22px 4px; font-size: 12px; font-weight: 600; color: rgba(26,34,48,.48); }
+    .screen { display: none; flex: 1; overflow: auto; padding: 8px 18px 20px; flex-direction: column; gap: 12px; animation: up .3s ease; }
+    .screen.on { display: flex; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 650; }
+    .muted { color: rgba(26,34,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; }
+    .icon-btn { min-width: 36px; min-height: 36px; border-radius: 11px; background: rgba(26,34,48,.06); font-weight: 600; }
+    .linkish { background: transparent; color: rgba(26,34,48,.55); padding: 6px; }
+    .cta {
+      width: 100%; min-height: 48px; border-radius: 14px; background: var(--navy); color: #f5f7fa;
+      font-weight: 700; padding: 13px 16px;
+    }
+    .cta.secondary { background: transparent; color: var(--navy-deep); border: 1px solid rgba(44,63,85,.28); }
+    .cta.coral { background: var(--coral); }
+    .cta.teal { background: var(--teal); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.dark { background: linear-gradient(150deg, #1a2a3a, #2c3f55); color: #f5f7fa; border: 0; }
+    .panel.warn { background: #f5ead4; border-color: rgba(184,137,45,.28); }
+    .panel.teal { background: #e6f1ee; border-color: rgba(42,111,101,.22); }
+    .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: var(--sand); font-size: 12px; font-weight: 700; color: #6a3f18; }
+    .chip.ghost { background: rgba(26,34,48,.06); color: var(--ink); }
+    .chip.on { background: var(--navy); color: #fff; }
+    .wave {
+      height: 88px; border-radius: 16px; display: grid; place-items: center; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(44,63,85,.1), rgba(44,63,85,.02)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(44,63,85,.14) 8px 10px);
+    }
+    .wave.live::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(196,92,66,.18), transparent);
+      animation: sweep 1.3s linear infinite;
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .choice, .token {
+      border-radius: 12px; border: 1px solid var(--line); background: var(--card); font-weight: 600;
+    }
+    .choice { width: 100%; text-align: left; padding: 12px 14px; }
+    .choice.on { border-color: var(--navy); background: #e8eef5; }
+    .line {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+      line-height: 1.7; font-size: 15px; min-height: 52px;
+    }
+    .line.dim { opacity: .45; }
+    .line.hidden-mem {
+      filter: blur(5px); user-select: none; pointer-events: none;
+    }
+    .bubble {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 1px 8px; margin: 0 2px; border-radius: 999px;
+      background: rgba(196,92,66,.14); color: var(--coral); font-weight: 800;
+      border: 1.5px solid rgba(196,92,66,.45); cursor: pointer;
+    }
+    .bubble.active { background: var(--coral); color: #fff; box-shadow: 0 0 0 3px rgba(196,92,66,.2); }
+    .bubble.done { background: rgba(61,122,85,.16); color: var(--good); border-color: rgba(61,122,85,.4); }
+    .token {
+      display: inline-block; padding: 2px 5px; margin: 1px 1px; cursor: pointer; font-weight: 500;
+    }
+    .token:hover { background: #eef3f8; }
+    .token.pick-start { background: rgba(44,63,85,.15); outline: 2px solid var(--navy); }
+    .token.in-span { background: rgba(42,111,101,.18); color: var(--teal); }
+    .token.goldish { background: rgba(61,122,85,.2); }
+    .hint-bar {
+      padding: 10px 12px; border-radius: 12px; background: #fff7f0; border: 1px dashed rgba(196,92,66,.35);
+      font-size: 13px; font-weight: 600; color: #7a3b28;
+    }
+    .chain {
+      background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+      font-size: 13px; line-height: 1.55;
+    }
+    .node { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 8px; background: rgba(26,34,48,.05); font-weight: 700; margin: 2px 0; }
+    .node.ok { background: rgba(61,122,85,.14); color: var(--good); }
+    .node.bad { background: rgba(196,92,66,.14); color: var(--coral); }
+    .node.partial { background: rgba(184,137,45,.16); color: #8a6418; }
+    .arrow { color: rgba(26,34,48,.35); margin: 0 4px; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .nav { display: none; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); padding: 10px 12px 16px; background: rgba(255,252,246,.78); }
+    .nav.show { display: grid; }
+    .nav span { text-align: center; font-size: 12px; color: rgba(26,34,48,.4); padding: 6px; }
+    .nav span.on { color: var(--navy-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(26,34,48,.5); line-height: 1.45; }
+    .metric { font-family: var(--font-display); font-size: 2rem; font-weight: 650; color: var(--navy-deep); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat strong { display: block; font-family: var(--font-display); font-size: 1.4rem; margin-top: 4px; }
+    .gate { padding: 10px 12px; border-radius: 12px; background: #e8f3ec; border: 1px solid rgba(61,122,85,.25); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .gate.warn { background: #f5ead4; border-color: rgba(184,137,45,.28); }
+    .signal { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: rgba(196,92,66,.12); color: #8a3f28; font-size: 12px; font-weight: 700; }
+    .conf { display: flex; gap: 6px; margin-top: 8px; }
+    .conf button { flex: 1; padding: 10px 4px; border-radius: 10px; background: rgba(26,34,48,.05); font-weight: 700; font-size: 12px; }
+    .conf button.on { background: var(--navy); color: #fff; }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>指代追踪器</h1>
+      <p>第二个技巧模块 · 把「它/他们/那」连回真正在说的人与事</p>
+    </div>
+    <div class="hint">双击打开即可。移动端用点选：点气泡 → 点起点 → 点终点。不做选择题。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">指代追踪器</div>
+          <div class="muted tiny">技巧线 · 第 3 周固定块 · 语篇衔接</div>
+        </div>
+        <div class="gate" id="gate">
+          <span>解码门槛 ≥60% · 当前 63%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">专属主指标</div>
+          <div class="metric" style="color:#f5f7fa;margin:6px 0">指代链完整率</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            每句都听懂了，但不知道在说谁——这是解码成功之后的失败。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">当前完整率</span><strong>38%</strong></div>
+          <div class="stat"><span class="tiny muted">命题照应</span><strong>22%</strong><div class="note">单独跟踪，应更慢</div></div>
+        </div>
+        <div class="panel warn tiny" id="gate-msg">
+          冷启动切入：先证明症状——「第 4 句之后你就不知道 they 是谁了」。界面不说「先行词/照应」。
+        </div>
+        <div class="panel teal tiny">打卡：完成一条完整指代链（需框选，无法乱点）。播放完毕不算。</div>
+        <button class="cta coral" type="button" id="start-btn">开始今日追踪 · 2 段</button>
+      </section>
+
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>裸听</strong>
+          <span class="tiny muted">1/4</span>
+        </div>
+        <div class="panel warn tiny">无文字、无标注。跳过这步会退化成阅读练习。</div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">职场对话 · 约 70 秒</span></div>
+        <button class="cta" type="button" id="play-bare">▶ 完整播放（不可暂停）</button>
+        <div class="panel">
+          <div class="tiny muted">大意（二选一）</div>
+          <div class="stack" style="margin-top:8px" id="gist">
+            <button class="choice" type="button" data-g="0">融资后招人，说话人觉得开始出问题了</button>
+            <button class="choice" type="button" data-g="1">他们在讨论要不要裁员</button>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="cta secondary" type="button" id="to-link" disabled>进入追踪（逐句浮现）</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-link">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>它指的是哪个</strong>
+          <span class="tiny muted" id="link-prog">气泡 1/3</span>
+        </div>
+        <div class="hint-bar" id="link-hint">点橘色气泡 → 再点上文起点与终点框选「它指的是哪一段」</div>
+        <div class="stack" id="lines"></div>
+        <div class="panel teal tiny" id="mode-hint">移动端两段式点选 · 每个气泡限时约 8 秒（原型不强制）· 可回看前 3 行（L2）</div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-chain" disabled>生成指代链图</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-calib">
+        <div class="topbar">
+          <span class="tiny muted">校准图层</span>
+          <strong>你有多确定？</strong>
+          <span class="tiny muted">+20s</span>
+        </div>
+        <div class="panel teal tiny">指代题是高自信错误重灾区——你以为自己懂了。</div>
+        <div class="panel">
+          <p style="margin:0;font-family:var(--font-display);font-size:1.2rem">刚才「that」那一题，你有多确定？</p>
+          <div class="conf" id="conf">
+            <button type="button" data-c="1">1<br>猜的</button>
+            <button type="button" data-c="2">2</button>
+            <button type="button" data-c="3">3</button>
+            <button type="button" data-c="4">4</button>
+            <button type="button" data-c="5">5<br>很确定</button>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="calib-next" disabled>看指代链</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-chain">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>指代链图</strong>
+          <span class="tiny muted">3/4</span>
+        </div>
+        <div class="stack" id="chains"></div>
+        <div class="panel">
+          <div class="tiny muted">本次</div>
+          <div class="row between" style="margin-top:6px"><span>链完整率</span><strong id="chain-rate">—</strong></div>
+          <div class="row between"><span>命题照应</span><strong id="prop-rate">—</strong></div>
+          <div class="row between"><span>竞争混淆</span><strong id="confuse-rate">—</strong></div>
+          <div class="note" style="margin-top:8px">主指标是链完整率：断一环，整段理解就塌了。</div>
+        </div>
+        <div class="footer">
+          <button class="cta teal" type="button" id="to-signals">你本该在这里存住它</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-signals">
+        <div class="topbar">
+          <span class="tiny muted">触发信号</span>
+          <strong>什么时候该记住一个词</strong>
+          <span class="tiny muted">4/4</span>
+        </div>
+        <div class="panel teal tiny">铁律：必须教触发信号，不只教动作。只给对错 = 设计未完成。</div>
+        <div class="stack" id="signals"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="finish-btn">完成本次训练</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:8px" id="done-title">链接上了</div>
+        <div class="panel dark" style="text-align:center">
+          <div class="tiny" style="opacity:.75">指代链完整率</div>
+          <div class="metric" style="color:#f5f7fa;margin:8px 0" id="done-rate">—</div>
+          <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="done-msg"></p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">打卡</span><strong id="done-check" style="font-size:1.05rem">—</strong></div>
+          <div class="stat"><span class="tiny muted">命题照应</span><strong id="done-prop" style="font-size:1.05rem">—</strong></div>
+        </div>
+        <div class="panel teal tiny">第 3 周固定块完成 → 可去做今日轮转块。迁移验证看「90 秒材料里谁做了什么」。</div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>链</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Workplace clip with entity chain + proposition anaphora + competing NP
+      const CLIP = {
+        audio:
+          "So the startup raised a Series B last May. And then they went and hired forty people. Honestly that was the beginning of the end. Mira said we should slow down — no wait, Jonas — he's the one who set the hiring plan.",
+        gistAnswer: 0,
+        lines: [
+          {
+            id: 'l0',
+            text: 'So the startup raised a Series B last May.',
+            tokens: ['So', 'the', 'startup', 'raised', 'a', 'Series', 'B', 'last', 'May.']
+          },
+          {
+            id: 'l1',
+            text: 'And then they went and hired forty people.',
+            tokens: ['And', 'then', 'they', 'went', 'and', 'hired', 'forty', 'people.']
+          },
+          {
+            id: 'l2',
+            text: 'Honestly that was the beginning of the end.',
+            tokens: ['Honestly', 'that', 'was', 'the', 'beginning', 'of', 'the', 'end.']
+          },
+          {
+            id: 'l3',
+            text: "Mira said we should slow down — no wait, Jonas — he's the one who set the hiring plan.",
+            tokens: ['Mira', 'said', 'we', 'should', 'slow', 'down', '—', 'no', 'wait,', 'Jonas', '—', "he's", 'the', 'one', 'who', 'set', 'the', 'hiring', 'plan.']
+          }
+        ],
+        anaphors: [
+          {
+            id: 'a1',
+            line: 1,
+            surface: 'they',
+            tokenIndex: 2,
+            type: 'entity',
+            // gold: "the startup"
+            gold: [{ tokens: [{ line: 0, from: 1, to: 2 }], weight: 1 }],
+            distractors: [{ tokens: [{ line: 1, from: 6, to: 7 }], label: 'forty people', error: 'competing_np' }]
+          },
+          {
+            id: 'a2',
+            line: 2,
+            surface: 'that',
+            tokenIndex: 1,
+            type: 'proposition',
+            // full event or core VP
+            gold: [
+              { tokens: [{ line: 0, from: 1, to: 8 }, { line: 1, from: 0, to: 7 }], weight: 1 },
+              { tokens: [{ line: 1, from: 2, to: 7 }], weight: 0.7 }
+            ],
+            distractors: [{ tokens: [{ line: 1, from: 6, to: 7 }], label: 'forty people', error: 'competing_np' }]
+          },
+          {
+            id: 'a3',
+            line: 3,
+            surface: "he's",
+            tokenIndex: 11,
+            type: 'entity',
+            // Jonas after self-repair, not Mira
+            gold: [{ tokens: [{ line: 3, from: 9, to: 9 }], weight: 1 }],
+            distractors: [{ tokens: [{ line: 3, from: 0, to: 0 }], label: 'Mira', error: 'false_antecedent' }]
+          }
+        ],
+        chains: [
+          { id: 'c1', label: '机构链', nodes: ['the startup', 'they', 'the company/it'], anaphorIds: ['a1'] },
+          { id: 'c2', label: '命题链', nodes: ['raised a B + hired forty', 'that'], anaphorIds: ['a2'] },
+          { id: 'c3', label: '人物链（含自我修正）', nodes: ['Jonas', "he's"], anaphorIds: ['a3'] }
+        ],
+        signals: [
+          { type: '新实体首次引入', cue: 'the startup（重读）', action: '这是新角色，存住它', hit: true },
+          { type: '命题照应前的停顿', cue: 'Honestly that…', action: '他要评论刚才整件事了', hit: false },
+          { type: '自我修正', cue: 'no wait, Jonas', action: '前一个名字作废', hit: true }
+        ]
+      };
+
+      const state = {
+        decodeOk: true,
+        gist: null,
+        heard: false,
+        revealed: 0, // lines revealed
+        activeAnaphor: null,
+        pickStart: null, // {line, idx}
+        selections: {}, // anaphorId -> [{line, from, to}]
+        results: {},
+        confidence: null,
+        chainComplete: false
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), 1000);
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 1;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        stopSpeak();
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          listen: 's-listen',
+          link: 's-link',
+          calib: 's-calib',
+          chain: 's-chain',
+          signals: 's-signals',
+          done: 's-done'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') updateGate();
+        if (name === 'link') {
+          // Progressive reveal: one line at a time (anti-reading). L2 lookback = 3.
+          state.revealed = 0;
+          state.activeAnaphor = null;
+          state.pickStart = null;
+          renderLines();
+          revealNextLine();
+        }
+        if (name === 'chain') renderChains();
+        if (name === 'signals') renderSignals();
+        if (name === 'done') renderDone();
+      }
+
+      function updateGate() {
+        const g = $('#gate');
+        if (state.decodeOk) {
+          g.className = 'gate';
+          g.querySelector('span').textContent = '解码门槛 ≥60% · 当前 63% · 可进训练队列';
+          $('#gate-msg').textContent =
+            '冷启动切入：先证明症状——「第 4 句之后你就不知道 they 是谁了」。界面不说「先行词/照应」。';
+          $('#start-btn').textContent = '开始今日追踪 · 2 段';
+        } else {
+          g.className = 'gate warn';
+          g.querySelector('span').textContent = '解码准确率 48% · 未达门槛（需 ≥60%）';
+          $('#gate-msg').textContent =
+            '你的问题还在更前面一层。技巧线仅体验档；优先回解码站。';
+          $('#start-btn').textContent = '体验档 · 仍可试做';
+        }
+      }
+
+      function iou(userRanges, goldRanges) {
+        // Flatten to set of "line:idx" cells
+        const toSet = (ranges) => {
+          const s = new Set();
+          ranges.forEach((r) => {
+            for (let i = r.from; i <= r.to; i++) s.add(r.line + ':' + i);
+          });
+          return s;
+        };
+        const U = toSet(userRanges);
+        const G = toSet(goldRanges);
+        if (!U.size && !G.size) return 1;
+        let inter = 0;
+        U.forEach((x) => {
+          if (G.has(x)) inter += 1;
+        });
+        const uni = new Set([...U, ...G]).size;
+        return uni ? inter / uni : 0;
+      }
+
+      function scoreAnaphor(a) {
+        const user = state.selections[a.id];
+        if (!user || !user.length) return { status: 'miss', score: 0, hitDistractor: false };
+
+        // distractor check
+        let hitDistractor = false;
+        let distractorLabel = '';
+        a.distractors.forEach((d) => {
+          if (iou(user, d.tokens) >= 0.6) {
+            hitDistractor = true;
+            distractorLabel = d.label;
+          }
+        });
+        if (hitDistractor) {
+          return { status: 'distract', score: 0, hitDistractor: true, distractorLabel };
+        }
+
+        let best = 0;
+        let bestW = 0;
+        a.gold.forEach((g) => {
+          const v = iou(user, g.tokens);
+          if (v > best) {
+            best = v;
+            bestW = g.weight;
+          }
+        });
+        if (best >= 0.6) return { status: 'ok', score: bestW, hitDistractor: false, iou: best };
+        if (best >= 0.3) return { status: 'partial', score: 0.5, hitDistractor: false, iou: best };
+        return { status: 'bad', score: 0, hitDistractor: false, iou: best };
+      }
+
+      function revealNextLine() {
+        if (state.revealed >= CLIP.lines.length) return;
+        const li = state.revealed;
+        state.revealed += 1;
+        renderLines();
+        speak(CLIP.lines[li].text, 1.0, () => {
+          // Auto-advance after short beat if no pending bubble on this line
+          const pendingHere = CLIP.anaphors.some(
+            (a) => a.line === li && !state.selections[a.id],
+          );
+          if (!pendingHere && state.revealed < CLIP.lines.length) {
+            setTimeout(revealNextLine, 400);
+          }
+        });
+      }
+
+      function renderLines() {
+        const box = $('#lines');
+        const lookback = 3; // L2
+        const current = Math.max(0, state.revealed - 1);
+        box.innerHTML = CLIP.lines
+          .slice(0, state.revealed)
+          .map((line, li) => {
+            const anaphorsHere = CLIP.anaphors.filter((a) => a.line === li);
+            const age = current - li;
+            const dim = age > 0 && age <= lookback;
+            const hiddenMem = age > lookback;
+            let html = '';
+            line.tokens.forEach((tok, ti) => {
+              const an = anaphorsHere.find((a) => a.tokenIndex === ti);
+              if (an) {
+                const done = !!state.selections[an.id];
+                const active = state.activeAnaphor === an.id;
+                html +=
+                  '<button type="button" class="bubble' +
+                  (done ? ' done' : '') +
+                  (active ? ' active' : '') +
+                  '" data-an="' +
+                  an.id +
+                  '"' +
+                  (hiddenMem ? ' disabled' : '') +
+                  '>' +
+                  an.surface +
+                  '</button> ';
+              } else {
+                let cls = 'token';
+                if (state.pickStart && state.pickStart.line === li && state.pickStart.idx === ti)
+                  cls += ' pick-start';
+                if (state.activeAnaphor && state.selections[state.activeAnaphor]) {
+                  const sel = state.selections[state.activeAnaphor];
+                  sel.forEach((r) => {
+                    if (r.line === li && ti >= r.from && ti <= r.to) cls += ' in-span';
+                  });
+                }
+                html +=
+                  '<button type="button" class="' +
+                  cls +
+                  '" data-line="' +
+                  li +
+                  '" data-idx="' +
+                  ti +
+                  '"' +
+                  (hiddenMem ? ' disabled' : '') +
+                  '>' +
+                  tok +
+                  '</button> ';
+              }
+            });
+            return (
+              '<div class="line' +
+              (dim ? ' dim' : '') +
+              (hiddenMem ? ' hidden-mem' : '') +
+              '" data-line-wrap="' +
+              li +
+              '">' +
+              html +
+              '</div>'
+            );
+          })
+          .join('');
+        if (state.revealed < CLIP.lines.length) {
+          box.innerHTML +=
+            '<button class="cta secondary" type="button" id="reveal-more">下一句浮现</button>';
+          const more = $('#reveal-more');
+          if (more) more.onclick = () => revealNextLine();
+        }
+
+        const pending = CLIP.anaphors.filter((a) => !state.selections[a.id]).length;
+        const doneN = CLIP.anaphors.length - pending;
+        $('#link-prog').textContent = '已连 ' + doneN + '/' + CLIP.anaphors.length;
+        $('#to-chain').disabled = pending > 0;
+
+        if (state.activeAnaphor) {
+          const a = CLIP.anaphors.find((x) => x.id === state.activeAnaphor);
+          $('#link-hint').textContent = state.pickStart
+            ? '已选起点「' +
+              CLIP.lines[state.pickStart.line].tokens[state.pickStart.idx] +
+              '」→ 再点终点完成框选'
+            : '正在连接「' + a.surface + '」→ 点上文它指的起点';
+        } else {
+          $('#link-hint').textContent =
+            '点橘色气泡 → 再点上文起点与终点。命题照应可以框一整段事，不只是一个名词。';
+        }
+
+        $$('#lines .bubble').forEach((btn) => {
+          btn.onclick = () => {
+            const id = btn.dataset.an;
+            state.activeAnaphor = id;
+            state.pickStart = null;
+            // play slice
+            const a = CLIP.anaphors.find((x) => x.id === id);
+            speak(a.surface + '. ' + CLIP.lines[a.line].text, 0.95);
+            renderLines();
+          };
+        });
+        $$('#lines .token').forEach((btn) => {
+          btn.onclick = () => {
+            if (!state.activeAnaphor) {
+              $('#link-hint').textContent = '先点橘色气泡，再框选它指的内容。';
+              return;
+            }
+            const li = Number(btn.dataset.line);
+            const ti = Number(btn.dataset.idx);
+            if (!state.pickStart) {
+              state.pickStart = { line: li, idx: ti };
+              renderLines();
+              return;
+            }
+            // complete span — allow multi-line by storing one range per line if same, or merge
+            const start = state.pickStart;
+            let ranges = [];
+            if (start.line === li) {
+              ranges = [
+                {
+                  line: li,
+                  from: Math.min(start.idx, ti),
+                  to: Math.max(start.idx, ti)
+                }
+              ];
+            } else {
+              const lo = start.line < li ? start : { line: li, idx: ti };
+              const hi = start.line < li ? { line: li, idx: ti } : start;
+              // full lines between
+              ranges.push({
+                line: lo.line,
+                from: lo.line === start.line ? start.idx : lo.idx,
+                to: CLIP.lines[lo.line].tokens.length - 1
+              });
+              for (let L = lo.line + 1; L < hi.line; L++) {
+                ranges.push({ line: L, from: 0, to: CLIP.lines[L].tokens.length - 1 });
+              }
+              ranges.push({
+                line: hi.line,
+                from: 0,
+                to: hi.line === start.line ? start.idx : hi.idx
+              });
+              // fix orientation
+              if (start.line > li) {
+                ranges = [
+                  {
+                    line: li,
+                    from: Math.min(ti, start.line === li ? start.idx : ti),
+                    to: CLIP.lines[li].tokens.length - 1
+                  }
+                ];
+                for (let L = li + 1; L < start.line; L++) {
+                  ranges.push({ line: L, from: 0, to: CLIP.lines[L].tokens.length - 1 });
+                }
+                ranges.push({ line: start.line, from: 0, to: start.idx });
+              }
+            }
+            state.selections[state.activeAnaphor] = ranges;
+            const finishedId = state.activeAnaphor;
+            state.activeAnaphor = null;
+            state.pickStart = null;
+            renderLines();
+            // After resolving bubbles on current line, keep revealing
+            const pendingOnRevealed = CLIP.anaphors.some(
+              (a) => a.line < state.revealed && !state.selections[a.id],
+            );
+            if (!pendingOnRevealed && state.revealed < CLIP.lines.length) {
+              setTimeout(revealNextLine, 500);
+            }
+            // calibration after proposition anaphor
+            if (finishedId === 'a2' && state.confidence == null) {
+              show('calib');
+            }
+          };
+        });
+      }
+
+      function renderChains() {
+        // score all
+        let chainOk = 0;
+        let propOk = 0;
+        let propN = 0;
+        let confuse = 0;
+        let errN = 0;
+
+        CLIP.anaphors.forEach((a) => {
+          const r = scoreAnaphor(a);
+          state.results[a.id] = r;
+          if (a.type === 'proposition') {
+            propN += 1;
+            if (r.status === 'ok') propOk += 1;
+          }
+          if (r.status === 'distract') confuse += 1;
+          if (r.status !== 'ok' && r.status !== 'partial') errN += 1;
+        });
+
+        // chain complete if all anaphors in chain are ok (partial breaks chain)
+        CLIP.chains.forEach((c) => {
+          const allOk = c.anaphorIds.every((id) => state.results[id] && state.results[id].status === 'ok');
+          if (allOk) chainOk += 1;
+        });
+        // For demo, treat a1+a2+a3 as needing each ok for "a complete chain" check-in:
+        // Check-in = at least one full chain complete. Entity chain only has a1 - so a1 ok = one chain.
+        // Also c3 with a3. Proposition chain c2 needs a2 ok.
+        const completeRate = chainOk / CLIP.chains.length;
+        state.chainComplete = chainOk >= 1;
+        state._rates = {
+          chain: completeRate,
+          prop: propN ? propOk / propN : 0,
+          confuse: errN + confuse ? confuse / (errN + confuse || 1) : 0,
+          confuseN: confuse
+        };
+
+        $('#chain-rate').textContent = Math.round(completeRate * 100) + '%';
+        $('#prop-rate').textContent = Math.round(state._rates.prop * 100) + '%';
+        $('#confuse-rate').textContent = state._rates.confuseN + ' 次';
+
+        $('#chains').innerHTML = CLIP.chains
+          .map((c) => {
+            const parts = [];
+            // show narrative nodes with result marks for anaphors
+            if (c.id === 'c1') {
+              const r = state.results.a1;
+              parts.push('<span class="node ok">the startup</span>');
+              parts.push('<span class="arrow">→</span>');
+              parts.push(
+                '<span class="node ' +
+                  (r.status === 'ok' ? 'ok' : r.status === 'partial' ? 'partial' : 'bad') +
+                  '">they ' +
+                  (r.status === 'ok' ? '✓' : '✗') +
+                  '</span>',
+              );
+              if (r.status === 'distract') {
+                parts.push(
+                  '<div class="note">你框到了「' +
+                    r.distractorLabel +
+                    '」（竞争项混淆）</div>',
+                );
+              } else if (r.status === 'partial') {
+                parts.push('<div class="note">框得太大或太小（部分正确）</div>');
+              } else if (r.status !== 'ok') {
+                parts.push('<div class="note">没连上机构本身</div>');
+              }
+            }
+            if (c.id === 'c2') {
+              const r = state.results.a2;
+              parts.push('<span class="node ok">raised a B + hired forty…</span>');
+              parts.push('<span class="arrow">→</span>');
+              parts.push(
+                '<span class="node ' +
+                  (r.status === 'ok' ? 'ok' : r.status === 'partial' ? 'partial' : 'bad') +
+                  '">that ' +
+                  (r.status === 'ok' ? '✓' : r.status === 'partial' ? '◐' : '✗') +
+                  '</span>',
+              );
+              if (r.status === 'distract') {
+                parts.push(
+                  '<div class="note">你框到了「' +
+                    r.distractorLabel +
+                    '」——这是命题照应，指的是整件事，不是某个名词</div>',
+                );
+              } else if (r.status === 'ok') {
+                parts.push('<div class="note">命题照应：指整段事件 ✓</div>');
+              } else if (r.status === 'partial') {
+                parts.push('<div class="note">核心谓词接近，但还可以框得更完整</div>');
+              }
+            }
+            if (c.id === 'c3') {
+              const r = state.results.a3;
+              parts.push('<span class="node ok">Jonas</span>');
+              parts.push('<span class="arrow">→</span>');
+              parts.push(
+                '<span class="node ' +
+                  (r.status === 'ok' ? 'ok' : 'bad') +
+                  '">he\'s ' +
+                  (r.status === 'ok' ? '✓' : '✗') +
+                  '</span>',
+              );
+              if (r.status === 'distract') {
+                parts.push(
+                  '<div class="note">你框到了「' +
+                    r.distractorLabel +
+                    '」——自我修正后，前一个名字作废</div>',
+                );
+              } else if (r.status !== 'ok') {
+                parts.push('<div class="note">自我修正陷阱：he = Jonas，不是 Mira</div>');
+              }
+              parts.push(
+                '<button class="linkish" type="button" data-replay="repair">听这段修正 →</button>',
+              );
+            }
+            return (
+              '<div class="chain"><div class="tiny muted">' +
+              c.label +
+              '</div><div style="margin-top:6px">' +
+              parts.join(' ') +
+              '</div></div>'
+            );
+          })
+          .join('');
+
+        $$('#chains [data-replay]').forEach((btn) => {
+          btn.onclick = () =>
+            speak("Mira said we should slow down — no wait, Jonas — he's the one who set the hiring plan.", 0.95);
+        });
+      }
+
+      function renderSignals() {
+        $('#signals').innerHTML = CLIP.signals
+          .map((s) => {
+            return (
+              '<div class="panel">' +
+              '<div class="row between"><span class="signal">' +
+              s.type +
+              '</span><span class="tiny muted">' +
+              (s.hit ? '你接住了' : '你错过了') +
+              '</span></div>' +
+              '<div style="margin-top:8px;font-weight:700">' +
+              s.cue +
+              '</div>' +
+              '<div class="tiny muted" style="margin-top:4px">动作：' +
+              s.action +
+              '</div></div>'
+            );
+          })
+          .join('');
+      }
+
+      function renderDone() {
+        const r = state._rates || { chain: 0, prop: 0 };
+        $('#done-rate').textContent = Math.round(r.chain * 100) + '%';
+        $('#done-prop').textContent = Math.round(r.prop * 100) + '%';
+        $('#done-check').textContent = state.chainComplete ? '已打卡 ✓' : '未打卡';
+        $('#done-title').textContent = state.chainComplete ? '链接着了' : '链还断着';
+        if (!state.decodeOk) {
+          $('#done-msg').textContent = '体验档。优先把解码准确率拉到 60% 以上再入训练队列。';
+        } else if (state.chainComplete && r.prop >= 0.9) {
+          $('#done-msg').textContent =
+            '命题照应也接住了。长材料里「谁做了什么」会开始稳。';
+        } else if (state.chainComplete) {
+          $('#done-msg').textContent =
+            '至少一条链完整了。命题照应单独更难——它预测长语篇理解。';
+        } else {
+          $('#done-msg').textContent =
+            '还没有完整链。断一环，整段理解就会塌——这正是主指标的意义。';
+        }
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGate();
+      };
+      $('#start-btn').onclick = () => {
+        state.gist = null;
+        state.heard = false;
+        state.selections = {};
+        state.results = {};
+        state.confidence = null;
+        state.activeAnaphor = null;
+        state.pickStart = null;
+        $('#to-link').disabled = true;
+        $$('#gist .choice').forEach((c) => c.classList.remove('on'));
+        show('listen');
+      };
+      $('#play-bare').onclick = () => {
+        $('#wave').classList.add('live');
+        $('#wave-t').textContent = '裸听中…无字幕';
+        $('#play-bare').disabled = true;
+        speak(CLIP.audio, 1.0, () => {
+          $('#wave').classList.remove('live');
+          $('#wave-t').textContent = '播放结束 · 先选大意';
+          $('#play-bare').disabled = false;
+          state.heard = true;
+        });
+      };
+      $$('#gist .choice').forEach((btn) => {
+        btn.onclick = () => {
+          if (!state.heard) {
+            alert('请先完整裸听一遍。');
+            return;
+          }
+          $$('#gist .choice').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.gist = Number(btn.dataset.g);
+          $('#to-link').disabled = false;
+        };
+      });
+      $('#to-link').onclick = () => show('link');
+      $('#to-chain').onclick = () => {
+        if (state.confidence == null && state.selections.a2) {
+          show('calib');
+          return;
+        }
+        show('chain');
+      };
+      $$('#conf button').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#conf button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.confidence = Number(btn.dataset.c);
+          $('#calib-next').disabled = false;
+        };
+      });
+      $('#calib-next').onclick = () => {
+        const pending = CLIP.anaphors.some((a) => !state.selections[a.id]);
+        if (pending) {
+          // Resume progressive link (do not jump to chain early)
+          $$('.screen').forEach((el) => el.classList.remove('on'));
+          $('#s-link').classList.add('on');
+          $('#nav').classList.remove('show');
+          renderLines();
+          const pendingOnRevealed = CLIP.anaphors.some(
+            (a) => a.line < state.revealed && !state.selections[a.id],
+          );
+          if (!pendingOnRevealed && state.revealed < CLIP.lines.length) {
+            setTimeout(revealNextLine, 300);
+          }
+        } else {
+          show('chain');
+        }
+      };
+      $('#to-signals').onclick = () => show('signals');
+      $('#finish-btn').onclick = () => show('done');
+
+      updateGate();
+    })();
+  </script>
+</body>
+</html>
