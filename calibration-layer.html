@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>自信校准仪 · 图层原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,500&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #171c24;
+      --card: #f7f8fa;
+      --line: rgba(23, 28, 36, 0.12);
+      --steel: #2f4558;
+      --steel-deep: #1c2b38;
+      --amber: #c4842a;
+      --amber-soft: #f3e2c4;
+      --mint: #2f6b5a;
+      --danger: #b04a3c;
+      --soft: #e6e9ee;
+      --font-ui: 'DM Sans', system-ui, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --shadow: 0 18px 46px rgba(23, 28, 36, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(980px 440px at 0% -8%, #d4dde8 0%, transparent 55%),
+        radial-gradient(820px 400px at 100% 0%, #e8dcc8 0%, transparent 48%),
+        linear-gradient(165deg, #e9e7e2 0%, #d9e1e8 50%, #f0ebe4 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 36px; gap: 12px; }
+    .caption { text-align: center; max-width: 480px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 650; }
+    .caption p { margin: 0; color: rgba(23,28,36,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%); text-align: center; font-size: 13px; color: rgba(23,28,36,.62);
+      background: rgba(247,248,250,.72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%); height: min(860px, calc(100vh - 150px)); min-height: 640px;
+      background: linear-gradient(180deg, #f4f5f7, #e8e9ed); border-radius: 34px;
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .status { display: flex; justify-content: space-between; padding: 14px 22px 4px; font-size: 12px; font-weight: 600; color: rgba(23,28,36,.48); }
+    .screen { display: none; flex: 1; overflow: auto; padding: 8px 18px 20px; flex-direction: column; gap: 12px; animation: up .28s ease; }
+    .screen.on { display: flex; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 650; }
+    .muted { color: rgba(23,28,36,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; }
+    .icon-btn { min-width: 36px; min-height: 36px; border-radius: 11px; background: rgba(23,28,36,.06); font-weight: 600; }
+    .linkish { background: transparent; color: rgba(23,28,36,.55); padding: 6px; }
+    .cta {
+      width: 100%; min-height: 48px; border-radius: 14px; background: var(--steel); color: #f5f7fa;
+      font-weight: 700; padding: 13px 16px;
+    }
+    .cta.secondary { background: transparent; color: var(--steel-deep); border: 1px solid rgba(47,69,88,.28); }
+    .cta.amber { background: var(--amber); color: #fffaf2; }
+    .cta.mint { background: var(--mint); color: #f3faf7; }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.dark { background: linear-gradient(150deg, #1c2b38, #2f4558); color: #f5f7fa; border: 0; }
+    .panel.warn { background: #f3e8d0; border-color: rgba(196,132,42,.28); }
+    .panel.mint { background: #e4f0eb; border-color: rgba(47,107,90,.22); }
+    .panel.danger { background: #f7e8e5; border-color: rgba(176,74,60,.22); }
+    .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 700; color: var(--steel-deep); }
+    .chip.host { background: rgba(47,69,88,.1); }
+    .chip.danger { background: rgba(176,74,60,.14); color: #7a2e24; }
+    .choice {
+      width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card); font-weight: 600;
+    }
+    .choice.on { border-color: var(--steel); background: #e7eef4; }
+    .choice.hit { border-color: var(--mint); background: #dff0e8; }
+    .choice.miss { border-color: var(--danger); background: #f7e6e1; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .nav { display: none; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); padding: 10px 12px 16px; background: rgba(247,248,250,.78); }
+    .nav.show { display: grid; }
+    .nav span { text-align: center; font-size: 12px; color: rgba(23,28,36,.4); padding: 6px; }
+    .nav span.on { color: var(--steel-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(23,28,36,.5); line-height: 1.45; }
+    .metric { font-family: var(--font-display); font-size: 2rem; font-weight: 650; color: var(--steel-deep); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat strong { display: block; font-family: var(--font-display); font-size: 1.35rem; margin-top: 4px; }
+    .layer-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
+      background: rgba(196,132,42,.14); color: #7a4e10; font-size: 12px; font-weight: 700;
+    }
+    .hosts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .conf-sheet {
+      border-radius: 16px; border: 1.5px dashed rgba(196,132,42,.45); background: #fff9ef; padding: 14px;
+      animation: flashIn .25s ease;
+    }
+    @keyframes flashIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .conf-row { display: flex; gap: 8px; margin-top: 10px; }
+    .conf-row button {
+      flex: 1; min-height: 52px; border-radius: 12px; background: rgba(23,28,36,.05); font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    }
+    .conf-row button span { font-size: 10px; font-weight: 600; color: rgba(23,28,36,.45); }
+    .conf-row button.on { background: var(--steel); color: #fff; }
+    .conf-row button.on span { color: rgba(255,255,255,.7); }
+    .timer { height: 5px; border-radius: 999px; background: rgba(23,28,36,.08); overflow: hidden; margin-top: 10px; }
+    .timer > i { display: block; height: 100%; width: 100%; background: var(--amber); transform-origin: left; animation: shrink 4s linear forwards; }
+    @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .quad {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;
+    }
+    .quad .cell {
+      border-radius: 12px; padding: 10px; border: 1px solid var(--line); background: #fff; min-height: 78px;
+    }
+    .quad .cell.danger { background: #f7e8e5; border-color: rgba(176,74,60,.28); }
+    .quad .cell.ok { background: #e4f0eb; border-color: rgba(47,107,90,.22); }
+    .quad .cell.blind { background: #eef1f5; }
+    .quad .cell.unknown { background: #f3e8d0; border-color: rgba(196,132,42,.25); }
+    .curve-wrap { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+    .curve-wrap svg { width: 100%; height: auto; display: block; }
+    .toast {
+      position: absolute; top: 52px; left: 16px; right: 16px; z-index: 6;
+      padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+      background: rgba(28,43,56,.94); color: #f5f7fa; opacity: 0; pointer-events: none;
+      transform: translateY(-6px); transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .diff { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.55; }
+    .diff .bad { background: rgba(176,74,60,.14); text-decoration: line-through; }
+    .diff .good { background: rgba(47,107,90,.16); }
+    textarea {
+      width: 100%; min-height: 72px; border-radius: 12px; border: 1px solid var(--line);
+      padding: 10px 12px; font: inherit; resize: vertical; background: #fff;
+    }
+    .wave {
+      height: 72px; border-radius: 14px; display: grid; place-items: center; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(47,69,88,.1), rgba(47,69,88,.02)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(47,69,88,.12) 8px 10px);
+    }
+    .wave.live::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(196,132,42,.2), transparent);
+      animation: sweep 1.2s linear infinite;
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>自信校准仪</h1>
+      <p>第五个技能训练 · 图层，非独立模块 · 处理「高自信 + 答错」</p>
+    </div>
+    <div class="hint">双击打开即可。评级必须在揭晓前；价值 90% 在周报，不是滑条本身。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+      <div class="toast" id="toast"></div>
+
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">自信校准仪</div>
+          <div class="muted tiny">图层 · 寄生于其余五个模块 · 抽样 30%</div>
+        </div>
+        <div class="layer-badge">不是独立 App · 单次增量 &lt; 20 秒</div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">专属主指标</div>
+          <div class="metric" style="color:#f5f7fa;margin:6px 0">ECE 校准误差</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            最危险的不是「我没听懂」，是「我以为我听懂了」。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">危险区</span><strong id="home-danger">19%</strong></div>
+          <div class="stat"><span class="tiny muted">会而不知</span><strong id="home-unknown">14%</strong></div>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">挂载宿主（跨模块才看得出模式）</div>
+          <div class="hosts" style="margin-top:8px">
+            <span class="chip host">断线重连</span>
+            <span class="chip host">指代追踪</span>
+            <span class="chip host">预测引擎</span>
+            <span class="chip host">弦外之音</span>
+            <span class="chip host">信息取舍</span>
+          </div>
+        </div>
+        <div class="panel warn tiny">
+          不做排行榜、不给奖励——一挂钩用户就策略性低报，图层作废。数据只对自己可见。
+        </div>
+        <div class="stack">
+          <button class="cta amber" type="button" id="start-demo">体验宿主题流 · 含校准抽样</button>
+          <button class="cta secondary" type="button" id="open-report">看本周校准周报</button>
+          <button class="cta secondary" type="button" id="open-review">危险区复盘（3 题）</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-intro">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>首次说明</strong>
+          <span class="tiny muted">2 秒</span>
+        </div>
+        <div class="panel dark">
+          <p style="margin:0;font-family:var(--font-display);font-size:1.35rem;line-height:1.35">
+            这个滑条用来找出：你以为听懂了、其实没有的地方。
+          </p>
+          <p style="margin:12px 0 0;opacity:.9;font-size:13px;line-height:1.5">
+            校准不是自信心问题，是听力的一项独立能力。校准好的人知道什么时候该再听一遍。
+          </p>
+        </div>
+        <div class="panel mint tiny">顺序铁律：作答 → 评级 → 揭晓。揭晓后再评 = 后见之明，数据作废。</div>
+        <div class="footer">
+          <button class="cta" type="button" id="intro-go">开始宿主题</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-host">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong id="host-title">宿主题</strong>
+          <span class="tiny muted" id="host-prog">1/5</span>
+        </div>
+        <div class="row between">
+          <span class="chip host" id="host-mod">—</span>
+          <span class="tiny muted" id="host-topic">—</span>
+        </div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">听题干音频</span></div>
+        <button class="cta secondary" type="button" id="play-host">▶ 播放</button>
+        <div class="panel">
+          <div class="tiny muted" id="host-q">—</div>
+          <div class="stack" style="margin-top:8px" id="host-choices"></div>
+        </div>
+        <div id="conf-slot"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="host-submit" disabled>提交答案</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-reveal">
+        <div class="topbar">
+          <span class="tiny muted">揭晓</span>
+          <strong id="reveal-title">—</strong>
+          <span class="tiny muted" id="reveal-quad">—</span>
+        </div>
+        <div class="panel" id="reveal-panel">
+          <div class="tiny muted">金标</div>
+          <div style="margin-top:6px;font-weight:700" id="reveal-gold"></div>
+          <div class="note" style="margin-top:8px" id="reveal-note"></div>
+        </div>
+        <div class="panel mint tiny" id="micro-fb" style="display:none"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="reveal-next">下一题</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-report">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>本周校准周报</strong>
+          <span class="tiny muted">价值所在</span>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">一句话</div>
+          <p style="margin:6px 0 0;font-family:var(--font-display);font-size:1.25rem;line-height:1.35" id="report-judge"></p>
+        </div>
+        <div class="panel">
+          <div class="row between"><span class="tiny muted">校准曲线</span><span class="tiny muted">对角线 = 完美</span></div>
+          <div class="curve-wrap" style="margin-top:8px" id="curve"></div>
+          <div class="note" style="margin-top:8px" id="curve-note"></div>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">四象限（主视觉，不用 ECE 数字）</div>
+          <div class="quad" id="quad"></div>
+          <div class="note" style="margin-top:8px" id="quad-note"></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">ECE（可解释）</span><strong id="rep-ece">—</strong></div>
+          <div class="stat"><span class="tiny muted">OCI</span><strong id="rep-oci">—</strong></div>
+        </div>
+        <div class="panel warn tiny" id="collapse-tip" style="display:none"></div>
+        <div class="panel mint tiny">不做排行榜。跨模块：指代高自信错误多、预测偏保守——周报按宿主拆开看。</div>
+        <div class="footer">
+          <button class="cta mint" type="button" id="report-to-review">去危险区复盘</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-review">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>危险区复盘</strong>
+          <span class="tiny muted" id="rev-prog">1/3</span>
+        </div>
+        <div class="panel danger tiny">每周最多 3 题。按「最高自信 + 最近」截断。本图层唯一主动任务。</div>
+        <div class="chip host" id="rev-mod">—</div>
+        <div class="wave" id="rev-wave"><span class="muted">① 重听（不给文字）</span></div>
+        <button class="cta secondary" type="button" id="rev-play">▶ 重听原音频</button>
+        <div class="panel">
+          <div class="tiny muted">② 你当时以为他说的是什么？</div>
+          <textarea id="rev-belief" placeholder="外化当时的错误表征…"></textarea>
+        </div>
+        <div class="panel" id="rev-diff" style="display:none">
+          <div class="tiny muted">③ 真实文本 vs 你的输入</div>
+          <div class="diff" style="margin-top:8px" id="rev-diff-body"></div>
+        </div>
+        <div class="panel" id="rev-attr" style="display:none">
+          <div class="tiny muted">④ 归因（输入后才出现）</div>
+          <div class="stack" style="margin-top:8px" id="rev-attrs"></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="rev-show-diff" disabled>对照真实文本</button>
+          <button class="cta secondary" type="button" id="rev-next" style="display:none">下一题 / 完成</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:4px">图层已演示</div>
+        <div class="panel dark" style="text-align:center">
+          <div class="tiny" style="opacity:.75">记住</div>
+          <p style="margin:8px 0 0;font-family:var(--font-display);font-size:1.3rem;line-height:1.35">
+            不产生题目，寄生在宿主上；价值在反馈，不在评级动作。
+          </p>
+        </div>
+        <div class="panel mint tiny" id="done-msg"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="done-report">打开周报</button>
+          <button class="cta secondary" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">图层</span>
+        <span>周报</span>
+        <span>复盘</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const MODULE_LABEL = {
+        recovery: '断线重连',
+        coref: '指代追踪',
+        prediction: '预测引擎',
+        stance: '弦外之音',
+        selection: '信息取舍'
+      };
+
+      // Host items: ~30% sample for calibration (items with calibrate:true)
+      const HOST_ITEMS = [
+        {
+          id: 'h1',
+          module: 'coref',
+          topic: 'startup_funding',
+          familiar: true,
+          calibrate: true,
+          audio: 'And then they went and hired forty people.',
+          q: 'they 指的是谁？',
+          choices: [
+            { id: 'a', label: 'the startup / founders' },
+            { id: 'b', label: 'forty people' },
+            { id: 'c', label: '投资人' }
+          ],
+          gold: 'a',
+          goldText: 'the startup（机构链）',
+          note: '指代题是高自信错误重灾区——「每个词都听懂了」的错觉。'
+        },
+        {
+          id: 'h2',
+          module: 'prediction',
+          topic: 'product_review',
+          familiar: true,
+          calibrate: false,
+          audio: 'Looking back, the launch was not really worth',
+          q: '下一个词块最可能是？',
+          choices: [
+            { id: 'a', label: 'doing' },
+            { id: 'b', label: 'asking' },
+            { id: 'c', label: 'selling' }
+          ],
+          gold: 'a',
+          goldText: 'worth doing',
+          note: '本宿主题未抽样校准（演示 30% 上限）。'
+        },
+        {
+          id: 'h3',
+          module: 'stance',
+          topic: 'workplace_uk',
+          familiar: false,
+          calibrate: true,
+          audio: 'That could work, I guess. Let me think about it.',
+          q: '态度是？',
+          choices: [
+            { id: 'a', label: '赞成' },
+            { id: 'b', label: '有保留' },
+            { id: 'c', label: '婉拒' }
+          ],
+          gold: 'c',
+          goldText: '婉拒（双重 hedge + fall-rise）',
+          note: '弦外之音的高自信错误最危险——会错意但不自知。'
+        },
+        {
+          id: 'h4',
+          module: 'recovery',
+          topic: 'meeting_noise',
+          familiar: false,
+          calibrate: true,
+          audio: 'We need to push the… [noise] …to next Thursday.',
+          q: '黑洞后你抓到的锚是？',
+          choices: [
+            { id: 'a', label: 'next Thursday（时间锚）' },
+            { id: 'b', label: '完全放弃本句' },
+            { id: 'c', label: '假装听懂继续装' }
+          ],
+          gold: 'a',
+          goldText: '时间锚 next Thursday',
+          note: '黑洞后的自信度是最优质数据——此处过度自信最普遍。'
+        },
+        {
+          id: 'h5',
+          module: 'selection',
+          topic: 'lecture_notes',
+          familiar: true,
+          calibrate: false,
+          audio: 'There are three reasons, but the key one is cost.',
+          q: '该记哪一层？',
+          choices: [
+            { id: 'a', label: '三个理由全部逐字' },
+            { id: 'b', label: '关键：cost' },
+            { id: 'c', label: '只记语气词' }
+          ],
+          gold: 'b',
+          goldText: '关键一层：cost',
+          note: '「我记全了」的错觉常出现在信息取舍。本条未抽样。'
+        }
+      ];
+
+      // Seed history so weekly report is meaningful
+      const SEED = [
+        { module: 'coref', conf: 5, correct: false, familiar: true },
+        { module: 'coref', conf: 5, correct: false, familiar: true },
+        { module: 'coref', conf: 4, correct: true, familiar: true },
+        { module: 'prediction', conf: 2, correct: true, familiar: false },
+        { module: 'prediction', conf: 2, correct: true, familiar: true },
+        { module: 'stance', conf: 5, correct: false, familiar: false },
+        { module: 'stance', conf: 4, correct: false, familiar: true },
+        { module: 'recovery', conf: 5, correct: false, familiar: false },
+        { module: 'recovery', conf: 3, correct: true, familiar: false },
+        { module: 'selection', conf: 4, correct: true, familiar: true },
+        { module: 'selection', conf: 1, correct: true, familiar: true },
+        { module: 'coref', conf: 4, correct: false, familiar: true },
+        { module: 'prediction', conf: 3, correct: true, familiar: false },
+        { module: 'stance', conf: 5, correct: true, familiar: false },
+        { module: 'recovery', conf: 4, correct: true, familiar: true },
+        { module: 'coref', conf: 5, correct: false, familiar: true },
+        { module: 'prediction', conf: 1, correct: false, familiar: false },
+        { module: 'stance', conf: 2, correct: true, familiar: true },
+        { module: 'selection', conf: 3, correct: false, familiar: true },
+        { module: 'recovery', conf: 5, correct: false, familiar: false },
+        { module: 'coref', conf: 4, correct: true, familiar: false },
+        { module: 'prediction', conf: 2, correct: true, familiar: true }
+      ];
+
+      const DANGER_QUEUE = [
+        {
+          id: 'd1',
+          module: 'coref',
+          audio: 'And then they went and hired forty people.',
+          gold: 'the startup / the founders went and hired forty people',
+          beliefHint: 'they = forty people？'
+        },
+        {
+          id: 'd2',
+          module: 'stance',
+          audio: 'That could work, I guess. Let me think about it.',
+          gold: 'polite refusal / 婉拒',
+          beliefHint: '他会试试？'
+        },
+        {
+          id: 'd3',
+          module: 'recovery',
+          audio: 'We need to push the launch to next Thursday.',
+          gold: 'push the launch to next Thursday',
+          beliefHint: '黑洞后我猜成了 next Tuesday'
+        }
+      ];
+
+      const ATTRS = [
+        { id: 'decode', label: '我听成了别的词 → 解码问题，回解码线' },
+        { id: 'meaning', label: '词都对但意思理解偏了 → 意义建构' },
+        { id: 'schema_override', label: '我根据话题猜的 → 图式覆盖 ★' },
+        { id: 'attention', label: '我走神了但没意识到 → 注意问题' }
+      ];
+
+      const state = {
+        seenIntro: false,
+        idx: 0,
+        answer: null,
+        phase: 'answer', // answer | rate | reveal
+        confidence: null,
+        ratedBeforeReveal: false,
+        timedOut: false,
+        ratings: SEED.map((s, i) => ({
+          id: 'seed_' + i,
+          module: s.module,
+          confidence: s.conf,
+          correct: s.correct,
+          familiar: s.familiar,
+          ratedBeforeReveal: true,
+          responseMs: 900 + (i % 5) * 200
+        })),
+        sessionRated: 0,
+        timerHandle: null,
+        revIdx: 0,
+        revAttr: null
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US|en-GB/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), 1200);
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 0.98;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function toast(msg) {
+        const t = $('#toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toast._h);
+        toast._h = setTimeout(() => t.classList.remove('show'), 2200);
+      }
+
+      function show(name) {
+        stopSpeak();
+        clearTimeout(state.timerHandle);
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          intro: 's-intro',
+          host: 's-host',
+          reveal: 's-reveal',
+          report: 's-report',
+          review: 's-review',
+          done: 's-done'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') refreshHome();
+        if (name === 'report') renderReport();
+      }
+
+      function confToUnit(c) {
+        return { 1: 0.1, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9 }[c] || 0.5;
+      }
+
+      function quadrant(conf, correct) {
+        const high = conf >= 4;
+        if (high && correct) return 'solid';
+        if (high && !correct) return 'danger';
+        if (!high && correct) return 'unknown';
+        return 'blind';
+      }
+
+      function computeStats(list) {
+        const N = list.length || 1;
+        const bins = [1, 2, 3, 4, 5].map((b) => {
+          const items = list.filter((r) => r.confidence === b);
+          const n = items.length;
+          const acc = n ? items.filter((r) => r.correct).length / n : 0;
+          const conf = confToUnit(b);
+          return { b, n, acc, conf };
+        });
+        const ece = bins.reduce((s, bin) => s + (bin.n / N) * Math.abs(bin.acc - bin.conf), 0);
+        const meanConf = list.reduce((s, r) => s + confToUnit(r.confidence), 0) / N;
+        const accAll = list.filter((r) => r.correct).length / N;
+        const oci = meanConf - accAll;
+
+        const q = { solid: 0, danger: 0, unknown: 0, blind: 0 };
+        list.forEach((r) => {
+          q[quadrant(r.confidence, r.correct)] += 1;
+        });
+        Object.keys(q).forEach((k) => (q[k] = q[k] / N));
+
+        // variance collapse: last 20
+        const last20 = list.slice(-20).map((r) => r.confidence);
+        let collapse = false;
+        if (last20.length >= 20) {
+          const mean = last20.reduce((a, b) => a + b, 0) / last20.length;
+          const sd = Math.sqrt(
+            last20.reduce((s, x) => s + (x - mean) * (x - mean), 0) / last20.length,
+          );
+          collapse = sd < 0.5;
+        }
+
+        const fam = list.filter((r) => r.familiar);
+        const unfam = list.filter((r) => !r.familiar);
+        const ociF = fam.length
+          ? fam.reduce((s, r) => s + confToUnit(r.confidence), 0) / fam.length -
+            fam.filter((r) => r.correct).length / fam.length
+          : 0;
+        const ociU = unfam.length
+          ? unfam.reduce((s, r) => s + confToUnit(r.confidence), 0) / unfam.length -
+            unfam.filter((r) => r.correct).length / unfam.length
+          : 0;
+
+        return { bins, ece, oci, q, collapse, ociF, ociU, N, accAll, meanConf };
+      }
+
+      function refreshHome() {
+        const st = computeStats(state.ratings);
+        $('#home-danger').textContent = Math.round(st.q.danger * 100) + '%';
+        $('#home-unknown').textContent = Math.round(st.q.unknown * 100) + '%';
+      }
+
+      function startDemo() {
+        state.idx = 0;
+        state.sessionRated = 0;
+        if (!state.seenIntro) {
+          show('intro');
+          return;
+        }
+        loadHost();
+        show('host');
+      }
+
+      function loadHost() {
+        clearTimeout(state.timerHandle);
+        const item = HOST_ITEMS[state.idx];
+        state.answer = null;
+        state.confidence = null;
+        state.phase = 'answer';
+        state.ratedBeforeReveal = false;
+        state.timedOut = false;
+        $('#host-title').textContent = '宿主题流';
+        $('#host-prog').textContent = state.idx + 1 + '/' + HOST_ITEMS.length;
+        $('#host-mod').textContent = MODULE_LABEL[item.module];
+        $('#host-topic').textContent =
+          (item.familiar ? '熟悉话题' : '陌生话题') +
+          (item.calibrate ? ' · 本条抽样校准' : ' · 未抽样');
+        $('#host-q').textContent = item.q;
+        $('#wave').className = 'wave';
+        $('#wave-t').textContent = '听题干音频';
+        $('#conf-slot').innerHTML = '';
+        $('#host-submit').disabled = true;
+        $('#host-submit').textContent = '提交答案';
+        $('#host-choices').innerHTML = item.choices
+          .map(
+            (c) =>
+              '<button class="choice" type="button" data-c="' +
+              c.id +
+              '">' +
+              c.label +
+              '</button>',
+          )
+          .join('');
+        $$('#host-choices .choice').forEach((btn) => {
+          btn.onclick = () => {
+            if (state.phase !== 'answer') return;
+            $$('#host-choices .choice').forEach((b) => b.classList.remove('on'));
+            btn.classList.add('on');
+            state.answer = btn.dataset.c;
+            $('#host-submit').disabled = false;
+          };
+        });
+      }
+
+      function submitHost() {
+        const item = HOST_ITEMS[state.idx];
+        if (!state.answer || state.phase !== 'answer') return;
+        $$('#host-choices .choice').forEach((b) => (b.disabled = true));
+
+        if (item.calibrate) {
+          // Answer → rate → reveal (order locked)
+          state.phase = 'rate';
+          $('#host-submit').disabled = true;
+          $('#host-submit').textContent = '先完成确定度（或等 4 秒）';
+          openConfidence();
+        } else {
+          // No sampling — go straight to reveal
+          doReveal(null, false);
+        }
+      }
+
+      function openConfidence() {
+        const started = Date.now();
+        $('#conf-slot').innerHTML =
+          '<div class="conf-sheet">' +
+          '<div class="row between"><strong>这题你有多确定？</strong><span class="tiny muted">揭晓前 · 必选或 4s</span></div>' +
+          '<div class="conf-row" id="conf-btns">' +
+          '<button type="button" data-c="1">○<span>蒙的</span></button>' +
+          '<button type="button" data-c="2">○<span></span></button>' +
+          '<button type="button" data-c="3">○<span></span></button>' +
+          '<button type="button" data-c="4">○<span></span></button>' +
+          '<button type="button" data-c="5">○<span>听清了</span></button>' +
+          '</div>' +
+          '<div class="timer"><i></i></div>' +
+          '<div class="note" style="margin-top:8px">不带数字标签。超时记为「未评级」，不惩罚。</div>' +
+          '</div>';
+
+        $$('#conf-btns button').forEach((btn) => {
+          btn.onclick = () => {
+            clearTimeout(state.timerHandle);
+            $$('#conf-btns button').forEach((b) => b.classList.remove('on'));
+            btn.classList.add('on');
+            state.confidence = Number(btn.dataset.c);
+            state.ratedBeforeReveal = true;
+            state.timedOut = false;
+            const ms = Date.now() - started;
+            doReveal(state.confidence, true, ms);
+          };
+        });
+
+        state.timerHandle = setTimeout(() => {
+          state.timedOut = true;
+          state.ratedBeforeReveal = false;
+          toast('未评级 · 不惩罚 · 继续揭晓');
+          doReveal(null, false, 4000);
+        }, 4000);
+      }
+
+      function doReveal(confidence, counted, responseMs) {
+        const item = HOST_ITEMS[state.idx];
+        const correct = state.answer === item.gold;
+        state.phase = 'reveal';
+
+        if (counted && confidence != null) {
+          state.ratings.push({
+            id: item.id,
+            module: item.module,
+            confidence,
+            correct,
+            familiar: item.familiar,
+            ratedBeforeReveal: true,
+            responseMs: responseMs || 0
+          });
+          state.sessionRated += 1;
+
+          // Instant micro-feedback within first 3 rated items
+          if (state.sessionRated <= 3) {
+            const q = quadrant(confidence, correct);
+            if (q === 'danger') {
+              $('#micro-fb').style.display = 'block';
+              $('#micro-fb').textContent =
+                '即时小反馈：高确定却答错——这不是听力本身，是监控。周报会把这类题聚成危险区。';
+            } else if (q === 'unknown') {
+              $('#micro-fb').style.display = 'block';
+              $('#micro-fb').textContent =
+                '即时小反馈：你标了偏低确定，但答对了。能力可能比你以为的强。';
+            } else {
+              $('#micro-fb').style.display = 'block';
+              $('#micro-fb').textContent =
+                '即时小反馈：这条滑条只对你自己有用——用来找出「以为听懂、其实没有」的地方。';
+            }
+          } else {
+            $('#micro-fb').style.display = 'none';
+          }
+        } else {
+          $('#micro-fb').style.display = item.calibrate
+            ? 'block'
+            : 'none';
+          if (item.calibrate) {
+            $('#micro-fb').textContent = '本条未计入校准画像（超时未评级）。';
+          }
+        }
+
+        // Mark choices
+        $$('#host-choices .choice').forEach((b) => {
+          if (b.dataset.c === item.gold) b.classList.add('hit');
+          if (b.dataset.c === state.answer && !correct) b.classList.add('miss');
+        });
+
+        show('reveal');
+        $('#reveal-title').textContent = correct ? '答对了' : '答错了';
+        if (counted && confidence != null) {
+          const q = quadrant(confidence, correct);
+          const map = {
+            solid: '稳固',
+            danger: '⚠ 危险区',
+            unknown: '会而不知',
+            blind: '正常盲区'
+          };
+          $('#reveal-quad').textContent = map[q];
+          $('#reveal-panel').className =
+            'panel' + (q === 'danger' ? ' danger' : q === 'solid' ? ' mint' : '');
+        } else {
+          $('#reveal-quad').textContent = item.calibrate ? '未评级' : '未抽样';
+          $('#reveal-panel').className = 'panel';
+        }
+        $('#reveal-gold').textContent = item.goldText;
+        $('#reveal-note').textContent = item.note;
+        $('#reveal-next').textContent =
+          state.idx < HOST_ITEMS.length - 1 ? '下一题' : '完成本次宿主流';
+      }
+
+      function nextHost() {
+        if (state.idx < HOST_ITEMS.length - 1) {
+          state.idx += 1;
+          loadHost();
+          show('host');
+        } else {
+          const st = computeStats(state.ratings);
+          $('#done-msg').textContent =
+            '本次抽样评级 ' +
+            state.sessionRated +
+            ' 次。危险区占比 ' +
+            Math.round(st.q.danger * 100) +
+            '%。去周报看曲线——收集不反馈等于白做。';
+          show('done');
+        }
+      }
+
+      function renderReport() {
+        const st = computeStats(state.ratings);
+        const dangerPct = Math.round(st.q.danger * 100);
+        const unknownPct = Math.round(st.q.unknown * 100);
+
+        if (st.oci > 0.15) {
+          $('#report-judge').textContent =
+            '你有 ' +
+            dangerPct +
+            '% 的题是在「我很确定」时答错的。这些不是听力问题，是监控问题。';
+        } else if (st.oci < -0.05) {
+          $('#report-judge').textContent =
+            '你有 ' +
+            unknownPct +
+            '% 的题实际答对了却标了偏低确定。你的能力比你以为的强。';
+        } else {
+          $('#report-judge').textContent =
+            '校准大致良好。继续用危险区复盘钉住高自信错误即可。';
+        }
+
+        // Curve SVG
+        const w = 320;
+        const h = 180;
+        const pad = 28;
+        const x = (i) => pad + (i / 4) * (w - pad * 2);
+        const y = (v) => h - pad - v * (h - pad * 2);
+        let dots = '';
+        st.bins.forEach((bin, i) => {
+          if (!bin.n) return;
+          dots +=
+            '<circle cx="' +
+            x(i) +
+            '" cy="' +
+            y(bin.acc) +
+            '" r="5" fill="#c4842a"/><text x="' +
+            x(i) +
+            '" y="' +
+            (y(bin.acc) - 10) +
+            '" font-size="10" text-anchor="middle" fill="#171c24">' +
+            Math.round(bin.acc * 100) +
+            '%</text>';
+        });
+        $('#curve').innerHTML =
+          '<svg viewBox="0 0 ' +
+          w +
+          ' ' +
+          h +
+          '" role="img" aria-label="校准曲线">' +
+          '<line x1="' +
+          pad +
+          '" y1="' +
+          (h - pad) +
+          '" x2="' +
+          (w - pad) +
+          '" y2="' +
+          pad +
+          '" stroke="#2f6b5a" stroke-dasharray="4 4" stroke-width="1.5"/>' +
+          '<line x1="' +
+          pad +
+          '" y1="' +
+          pad +
+          '" x2="' +
+          pad +
+          '" y2="' +
+          (h - pad) +
+          '" stroke="rgba(23,28,36,.2)"/>' +
+          '<line x1="' +
+          pad +
+          '" y1="' +
+          (h - pad) +
+          '" x2="' +
+          (w - pad) +
+          '" y2="' +
+          (h - pad) +
+          '" stroke="rgba(23,28,36,.2)"/>' +
+          '<text x="' +
+          pad +
+          '" y="' +
+          (h - 8) +
+          '" font-size="10" fill="rgba(23,28,36,.5)">蒙的</text>' +
+          '<text x="' +
+          (w - pad) +
+          '" y="' +
+          (h - 8) +
+          '" font-size="10" text-anchor="end" fill="rgba(23,28,36,.5)">听清了</text>' +
+          '<text x="8" y="' +
+          pad +
+          '" font-size="10" fill="rgba(23,28,36,.5)">正确率</text>' +
+          dots +
+          '</svg>';
+
+        if (st.oci > 0.05) {
+          $('#curve-note').textContent = '你的曲线整体在对角线下方 → 过度自信。';
+        } else if (st.oci < -0.05) {
+          $('#curve-note').textContent = '你的曲线偏在对角线上方 → 过度保守。';
+        } else {
+          $('#curve-note').textContent = '曲线贴近完美校准线。';
+        }
+
+        $('#quad').innerHTML =
+          '<div class="cell ok"><div class="tiny muted">高自信 · 答对</div><strong>稳固 ' +
+          Math.round(st.q.solid * 100) +
+          '%</strong></div>' +
+          '<div class="cell danger"><div class="tiny muted">高自信 · 答错</div><strong>⚠ 危险 ' +
+          dangerPct +
+          '%</strong></div>' +
+          '<div class="cell unknown"><div class="tiny muted">低自信 · 答对</div><strong>会而不知 ' +
+          unknownPct +
+          '%</strong></div>' +
+          '<div class="cell blind"><div class="tiny muted">低自信 · 答错</div><strong>正常盲区 ' +
+          Math.round(st.q.blind * 100) +
+          '%</strong></div>';
+
+        $('#quad-note').textContent =
+          '危险区：你没有听懂，但你不知道自己没听懂。会而不知：能力比自我感觉强——方向相反的干预。';
+
+        $('#rep-ece').textContent = Math.round(st.ece * 100) + 'pp';
+        let ociLabel = st.oci.toFixed(2);
+        if (st.oci > 0.15) ociLabel += ' 过度自信';
+        else if (st.oci < -0.05) ociLabel += ' 偏保守';
+        else ociLabel += ' 良好';
+        $('#rep-oci').textContent = ociLabel;
+
+        if (st.collapse) {
+          $('#collapse-tip').style.display = 'block';
+          $('#collapse-tip').textContent =
+            '轻提示：你最近的确定度几乎都一样。这个滑条只对你自己有用，随便选反而浪费了它。（不惩罚，暂不进入能力画像）';
+        } else {
+          $('#collapse-tip').style.display = 'none';
+        }
+
+        // Schema override teaser (v0.2 feature, show if gap large)
+        if (st.ociF - st.ociU > 0.12) {
+          const tip = $('#collapse-tip');
+          tip.style.display = 'block';
+          tip.textContent =
+            (st.collapse ? tip.textContent + ' ' : '') +
+            '图式覆盖迹象：熟悉话题上的自我判断偏差明显高于陌生话题——你在用背景知识脑补，而不是在听。';
+        }
+      }
+
+      function openReview() {
+        state.revIdx = 0;
+        state.revAttr = null;
+        loadReview();
+        show('review');
+      }
+
+      function loadReview() {
+        const item = DANGER_QUEUE[state.revIdx];
+        state.revAttr = null;
+        $('#rev-prog').textContent = state.revIdx + 1 + '/' + DANGER_QUEUE.length;
+        $('#rev-mod').textContent = MODULE_LABEL[item.module];
+        $('#rev-belief').value = '';
+        $('#rev-diff').style.display = 'none';
+        $('#rev-attr').style.display = 'none';
+        $('#rev-show-diff').style.display = 'block';
+        $('#rev-show-diff').disabled = true;
+        $('#rev-next').style.display = 'none';
+        $('#rev-wave').className = 'wave';
+
+        $('#rev-belief').oninput = () => {
+          $('#rev-show-diff').disabled = $('#rev-belief').value.trim().length < 2;
+        };
+      }
+
+      function showRevDiff() {
+        const item = DANGER_QUEUE[state.revIdx];
+        const belief = $('#rev-belief').value.trim();
+        $('#rev-diff').style.display = 'block';
+        $('#rev-diff-body').innerHTML =
+          '<div><span class="bad">' +
+          escapeHtml(belief || '（空）') +
+          '</span></div>' +
+          '<div style="margin-top:6px"><span class="good">' +
+          escapeHtml(item.gold) +
+          '</span></div>' +
+          '<div class="note" style="margin-top:8px">提示：当时可能像「' +
+          escapeHtml(item.beliefHint) +
+          '」</div>';
+
+        $('#rev-attr').style.display = 'block';
+        $('#rev-attrs').innerHTML = ATTRS.map(
+          (a) =>
+            '<button class="choice" type="button" data-a="' +
+            a.id +
+            '">' +
+            a.label +
+            '</button>',
+        ).join('');
+        $$('#rev-attrs .choice').forEach((btn) => {
+          btn.onclick = () => {
+            $$('#rev-attrs .choice').forEach((b) => b.classList.remove('on'));
+            btn.classList.add('on');
+            state.revAttr = btn.dataset.a;
+            $('#rev-show-diff').style.display = 'none';
+            $('#rev-next').style.display = 'block';
+            if (state.revAttr === 'schema_override') {
+              toast('图式覆盖 · 下周材料会刻意换到你不熟的领域');
+            } else if (state.revAttr === 'decode') {
+              toast('归因：解码 → 分流回解码线');
+            }
+          };
+        });
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#start-demo').onclick = () => startDemo();
+      $('#intro-go').onclick = () => {
+        state.seenIntro = true;
+        loadHost();
+        show('host');
+      };
+      $('#play-host').onclick = () => {
+        const item = HOST_ITEMS[state.idx];
+        $('#wave').className = 'wave live';
+        speak(item.audio, 0.98, () => {
+          $('#wave').className = 'wave';
+          $('#wave-t').textContent = '播放结束';
+        });
+      };
+      $('#host-submit').onclick = () => submitHost();
+      $('#reveal-next').onclick = () => nextHost();
+      $('#open-report').onclick = () => show('report');
+      $('#open-review').onclick = () => openReview();
+      $('#report-to-review').onclick = () => openReview();
+      $('#done-report').onclick = () => show('report');
+      $('#rev-play').onclick = () => {
+        const item = DANGER_QUEUE[state.revIdx];
+        $('#rev-wave').className = 'wave live';
+        speak(item.audio, 0.95, () => {
+          $('#rev-wave').className = 'wave';
+        });
+      };
+      $('#rev-show-diff').onclick = () => showRevDiff();
+      $('#rev-next').onclick = () => {
+        if (!state.revAttr) return;
+        if (state.revIdx < DANGER_QUEUE.length - 1) {
+          state.revIdx += 1;
+          loadReview();
+        } else {
+          toast('本周危险区复盘完成');
+          show('report');
+        }
+      };
+
+      refreshHome();
+    })();
+  </script>
+</body>
+</html>
