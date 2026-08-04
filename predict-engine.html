@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>预测引擎 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #15221c;
+      --card: #f8f6f0;
+      --line: rgba(21, 34, 28, 0.12);
+      --forest: #1f4d3a;
+      --forest-deep: #123328;
+      --amber: #c47a1a;
+      --amber-soft: #f0d9a8;
+      --moss: #3a7a58;
+      --sand: #e4d5b8;
+      --good: #2f7a4e;
+      --bad: #b8503a;
+      --font-ui: 'Sora', system-ui, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --shadow: 0 18px 46px rgba(21, 34, 28, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(980px 440px at 0% -8%, #cfe0d4 0%, transparent 55%),
+        radial-gradient(820px 400px at 100% 0%, #e8d4b0 0%, transparent 48%),
+        linear-gradient(165deg, #ebe6dc 0%, #d8e4dc 50%, #f1ebe2 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 36px; gap: 12px; }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 650; }
+    .caption p { margin: 0; color: rgba(21,34,28,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%); text-align: center; font-size: 13px; color: rgba(21,34,28,.62);
+      background: rgba(248,246,240,.72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%); height: min(860px, calc(100vh - 150px)); min-height: 640px;
+      background: linear-gradient(180deg, #f5f2ea, #e8e4d8); border-radius: 34px;
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .status { display: flex; justify-content: space-between; padding: 14px 22px 4px; font-size: 12px; font-weight: 600; color: rgba(21,34,28,.48); }
+    .screen { display: none; flex: 1; overflow: auto; padding: 8px 18px 20px; flex-direction: column; gap: 12px; animation: up .28s ease; }
+    .screen.on { display: flex; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 650; }
+    .muted { color: rgba(21,34,28,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; }
+    .icon-btn { min-width: 36px; min-height: 36px; border-radius: 11px; background: rgba(21,34,28,.06); font-weight: 600; }
+    .linkish { background: transparent; color: rgba(21,34,28,.55); padding: 6px; }
+    .cta {
+      width: 100%; min-height: 48px; border-radius: 14px; background: var(--forest); color: #f4faf6;
+      font-weight: 700; padding: 13px 16px;
+    }
+    .cta.secondary { background: transparent; color: var(--forest-deep); border: 1px solid rgba(31,77,58,.28); }
+    .cta.amber { background: var(--amber); color: #fffaf0; }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.dark { background: linear-gradient(150deg, #123328, #1f4d3a); color: #f4faf6; border: 0; }
+    .panel.warn { background: #f3e8d0; border-color: rgba(196,122,26,.28); }
+    .panel.moss { background: #e4f0e8; border-color: rgba(58,122,88,.22); }
+    .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: var(--sand); font-size: 12px; font-weight: 700; color: #6a4518; }
+    .chip.ghost { background: rgba(21,34,28,.06); color: var(--ink); }
+    .chip.on { background: var(--forest); color: #fff; }
+    .wave {
+      height: 96px; border-radius: 16px; display: grid; place-items: center; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(31,77,58,.12), rgba(31,77,58,.03)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(31,77,58,.14) 8px 10px);
+    }
+    .wave.live::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(196,122,26,.22), transparent);
+      animation: sweep 1.2s linear infinite;
+    }
+    .wave.paused {
+      outline: 2px solid var(--amber);
+      background: linear-gradient(180deg, rgba(196,122,26,.18), rgba(196,122,26,.04));
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .choice {
+      width: 100%; text-align: left; padding: 12px 14px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card); font-weight: 600;
+    }
+    .choice.on { border-color: var(--forest); background: #e5efe9; }
+    .choice.hit { border-color: var(--good); background: #dff0e6; }
+    .choice.miss { border-color: var(--bad); background: #f7e6e1; opacity: .85; }
+    .choice.gold { border-color: var(--amber); background: #faf0dc; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .nav { display: none; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); padding: 10px 12px 16px; background: rgba(248,246,240,.78); }
+    .nav.show { display: grid; }
+    .nav span { text-align: center; font-size: 12px; color: rgba(21,34,28,.4); padding: 6px; }
+    .nav span.on { color: var(--forest-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(21,34,28,.5); line-height: 1.45; }
+    .metric { font-family: var(--font-display); font-size: 2rem; font-weight: 650; color: var(--forest-deep); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat strong { display: block; font-family: var(--font-display); font-size: 1.35rem; margin-top: 4px; }
+    .gate { padding: 10px 12px; border-radius: 12px; background: #e4f0e8; border: 1px solid rgba(47,122,78,.25); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .gate.warn { background: #f3e8d0; border-color: rgba(196,122,26,.28); }
+    .timer {
+      height: 6px; border-radius: 999px; background: rgba(21,34,28,.08); overflow: hidden; margin-top: 8px;
+    }
+    .timer > i { display: block; height: 100%; width: 100%; background: var(--amber); transform-origin: left center; }
+    .timer.hard > i { background: var(--bad); animation: shrink linear forwards; }
+    .timer.soft > i { animation: shrink linear forwards; }
+    @keyframes shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .toast {
+      position: absolute; top: 52px; right: 16px; left: 16px; z-index: 5;
+      padding: 10px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;
+      background: rgba(18,51,40,.92); color: #f4faf6; box-shadow: var(--shadow);
+      opacity: 0; pointer-events: none; transform: translateY(-6px); transition: .2s ease;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.good { background: rgba(47,122,78,.94); }
+    .toast.bad { background: rgba(184,80,58,.94); }
+    .pause-card {
+      border: 1.5px dashed rgba(196,122,26,.45); background: #fff9ef; border-radius: 16px; padding: 14px;
+      animation: flashIn .28s ease;
+    }
+    @keyframes flashIn { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+    .marker-dot {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; margin: 2px; background: rgba(21,34,28,.06);
+    }
+    .marker-dot.lit { background: rgba(196,122,26,.18); color: #7a4a0c; }
+    .marker-dot.empty { opacity: .45; }
+    .beep {
+      position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--amber);
+      top: 58px; right: 28px; opacity: 0; transform: scale(.4);
+    }
+    .beep.on { animation: beep .45s ease; }
+    @keyframes beep {
+      0% { opacity: 0; transform: scale(.4); }
+      30% { opacity: 1; transform: scale(1.2); }
+      100% { opacity: 0; transform: scale(1.8); }
+    }
+    .progress-dots { display: flex; gap: 5px; flex-wrap: wrap; }
+    .progress-dots i {
+      width: 10px; height: 10px; border-radius: 50%; background: rgba(21,34,28,.12);
+    }
+    .progress-dots i.done { background: var(--moss); }
+    .progress-dots i.now { background: var(--amber); box-shadow: 0 0 0 3px rgba(196,122,26,.2); }
+    .progress-dots i.miss { background: var(--bad); }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>预测引擎</h1>
+      <p>第三个技巧模块 · 在高约束点猜下一步，练的是预感不是推理</p>
+    </div>
+    <div class="hint">双击打开即可。暂停后 0.3s 内弹出选项；揭晓不打断播放，反馈叠在语流上。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+      <div class="beep" id="beep"></div>
+      <div class="toast" id="toast"></div>
+
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">预测引擎</div>
+          <div class="muted tiny">技巧线 · 第 2 周固定块 · 预测性加工</div>
+        </div>
+        <div class="gate" id="gate">
+          <span>解码门槛 ≥50% · 当前 58%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">专属主指标</div>
+          <div class="metric" style="color:#f4faf6;margin:6px 0">加权命中率</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            隐藏指标是响应时间——慢的那叫推理，快的才叫预期。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">加权命中</span><strong>54%</strong></div>
+          <div class="stat"><span class="tiny muted">平均反应</span><strong>3.1s</strong><div class="note">想出来的，不是预感到的</div></div>
+        </div>
+        <div class="panel warn tiny" id="gate-msg">
+          诊断入口：1.0× 与 1.25× 理解差 >20pp 的人最需要这个。门槛最低、反馈最快。
+        </div>
+        <div class="panel moss">
+          <div class="row between"><span class="tiny muted">话语标记表</span><strong class="tiny">点亮 4 / 16</strong></div>
+          <div style="margin-top:8px">
+            <span class="marker-dot lit">● having said that</span>
+            <span class="marker-dot lit">● I mean</span>
+            <span class="marker-dot lit">● for instance</span>
+            <span class="marker-dot lit">● the thing is</span>
+            <span class="marker-dot empty">○ to be fair</span>
+            <span class="marker-dot empty">○ anyway</span>
+          </div>
+        </div>
+        <div class="panel tiny">打卡：完成本次全部预测点（含走向题）。播放跳过不算。</div>
+        <button class="cta amber" type="button" id="start-btn">开始今日预测 · 2 段</button>
+      </section>
+
+      <section class="screen" id="s-play">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong id="play-title">片段 1</strong>
+          <span class="tiny muted" id="play-mode">—</span>
+        </div>
+        <div class="progress-dots" id="dots"></div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">准备中…</span></div>
+        <div class="panel moss tiny" id="flow-hint">听到暂停提示音 → 立刻点选。揭晓后音频不停，右上角浮提示。</div>
+        <div id="pause-slot"></div>
+        <div class="footer">
+          <button class="cta secondary" type="button" id="skip-wait" style="display:none">超时 · 继续</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-tail">
+        <div class="topbar">
+          <span class="tiny muted">段末补偿</span>
+          <strong>完整重听 20 秒</strong>
+          <span class="tiny muted">不暂停</span>
+        </div>
+        <div class="panel warn tiny">频繁暂停会切碎语流。段末连续播放，让你感受「预测起作用之后连着听」。</div>
+        <div class="wave live" id="tail-wave"><span class="muted" id="tail-t">连续播放中…</span></div>
+        <div class="footer">
+          <button class="cta" type="button" id="tail-next" disabled>下一段</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-result">
+        <div class="brand" style="text-align:center;margin-top:4px" id="result-title">预感如何</div>
+        <div class="panel dark" style="text-align:center">
+          <div class="tiny" style="opacity:.75">加权命中率</div>
+          <div class="metric" style="color:#f4faf6;margin:8px 0" id="result-hit">—</div>
+          <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="result-judge"></p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">平均反应</span><strong id="result-rt">—</strong></div>
+          <div class="stat"><span class="tiny muted">走向预测</span><strong id="result-dir">—</strong></div>
+        </div>
+        <div class="panel warn tiny" id="result-hard" style="display:none">
+          命中率够了但反应偏慢 → 下周开启 <strong>2 秒硬限时</strong>。预测必须是快的。
+        </div>
+        <div class="panel moss">
+          <div class="tiny muted">本次点亮候选</div>
+          <div id="result-markers" style="margin-top:8px"></div>
+        </div>
+        <div class="panel tiny" id="result-check">打卡：—</div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-markers">看话语标记表</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-markers">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>话语标记表</strong>
+          <span class="tiny muted" id="marker-count">—</span>
+        </div>
+        <div class="panel teal tiny" style="background:#e4f0e8;border:1px solid rgba(58,122,88,.22)">
+          铁律：教触发信号。点亮条件 = 该标记在 3 次不同材料中预测正确（原型：本次答对即点亮预览）。
+        </div>
+        <div class="stack" id="marker-groups"></div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>标记</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Demo: 2 clips, 7 pause points (A+B). Density kept intentional for prototype length.
+      const MARKER_BANK = {
+        concession: {
+          label: '让步类',
+          items: [
+            { id: 'having_said_that', surface: 'having said that', lit: true },
+            { id: 'to_be_fair', surface: 'to be fair', lit: false },
+            { id: 'then_again', surface: 'then again', lit: false },
+            { id: 'mind_you', surface: 'mind you', lit: false }
+          ]
+        },
+        rephrase: {
+          label: '改述类',
+          items: [
+            { id: 'i_mean', surface: 'I mean', lit: true },
+            { id: 'in_other_words', surface: 'in other words', lit: false },
+            { id: 'or_rather', surface: 'or rather', lit: false },
+            { id: 'basically', surface: 'basically', lit: false }
+          ]
+        },
+        example: {
+          label: '举例类',
+          items: [
+            { id: 'for_instance', surface: 'for instance', lit: true },
+            { id: 'like', surface: 'like', lit: false },
+            { id: 'say', surface: 'say', lit: false },
+            { id: 'take_x', surface: 'take X', lit: false }
+          ]
+        },
+        emphasis: {
+          label: '强调类',
+          items: [
+            { id: 'the_thing_is', surface: 'the thing is', lit: true },
+            { id: 'heres_the_thing', surface: "here's the thing", lit: false },
+            { id: 'honestly', surface: 'honestly', lit: false },
+            { id: 'anyway', surface: 'anyway', lit: false }
+          ]
+        }
+      };
+
+      const CLIPS = [
+        {
+          id: 'c1',
+          title: '片段 1 · 产品复盘',
+          tail:
+            "So at the end of the day, we learned to ship smaller and talk to users earlier. That's the whole point.",
+          segments: [
+            {
+              pre: "Looking back, the launch wasn't really worth",
+              point: {
+                id: 'p1',
+                mode: 'A',
+                gold: 'doing',
+                candidates: ['doing', 'trying', 'asking'],
+                synonyms: ['it', 'the effort', 'bothering'],
+                constraint_p: 0.62,
+                tip: 'worth doing / worth the effort — 强搭配'
+              },
+              post: 'doing without a proper beta.'
+            },
+            {
+              pre: 'We rushed the rollout. Having said that,',
+              point: {
+                id: 'p2',
+                mode: 'B',
+                gold: 'concession',
+                markerId: 'having_said_that',
+                markerSurface: 'Having said that',
+                question: '他接下来要做什么？',
+                candidates: [
+                  { id: 'example', label: '举例' },
+                  { id: 'concession', label: '让步/转折' },
+                  { id: 'summary', label: '总结' },
+                  { id: 'aside', label: '离题' }
+                ],
+                tip: 'Having said that = 我刚说的话要打个折扣'
+              },
+              post: "the team still hit the date — just not the quality bar."
+            },
+            {
+              pre: 'The thing is,',
+              point: {
+                id: 'p3',
+                mode: 'B',
+                gold: 'emphasis',
+                markerId: 'the_thing_is',
+                markerSurface: 'The thing is',
+                question: '他接下来要做什么？',
+                candidates: [
+                  { id: 'emphasis', label: '提出核心观点' },
+                  { id: 'example', label: '举例' },
+                  { id: 'rephrase', label: '改述上一句' },
+                  { id: 'aside', label: '离题' }
+                ],
+                tip: 'The thing is = 核心观点要来了'
+              },
+              post: 'nobody owned the onboarding flow.'
+            },
+            {
+              pre: "I mean,",
+              point: {
+                id: 'p4',
+                mode: 'A',
+                gold: 'we',
+                candidates: ['we', 'they', 'users'],
+                synonyms: ['the team', 'everyone'],
+                constraint_p: 0.48,
+                tip: 'I mean 后常接改述主语/判断'
+              },
+              post: "we treated it like a side quest."
+            }
+          ]
+        },
+        {
+          id: 'c2',
+          title: '片段 2 · 招聘闲聊',
+          tail:
+            'Anyway, back to hiring — we need someone who can write and talk to customers. Long story short, keep looking.',
+          segments: [
+            {
+              pre: "She's strong on paper, but to be fair,",
+              point: {
+                id: 'p5',
+                mode: 'B',
+                gold: 'concession',
+                markerId: 'to_be_fair',
+                markerSurface: 'to be fair',
+                question: '他接下来要做什么？',
+                candidates: [
+                  { id: 'summary', label: '总结' },
+                  { id: 'concession', label: '让步/转折' },
+                  { id: 'example', label: '举例' },
+                  { id: 'rephrase', label: '改述' }
+                ],
+                tip: 'to be fair = 给另一方一个公道说法'
+              },
+              post: "the interview loop was a mess on our side."
+            },
+            {
+              pre: 'For instance,',
+              point: {
+                id: 'p6',
+                mode: 'A',
+                gold: 'one',
+                candidates: ['one', 'the', 'her'],
+                synonyms: ['a'],
+                constraint_p: 0.55,
+                tip: 'for instance 后常见 one / a …'
+              },
+              post: 'one round ran almost two hours.'
+            },
+            {
+              pre: "As a matter of",
+              point: {
+                id: 'p7',
+                mode: 'A',
+                gold: 'fact',
+                candidates: ['fact', 'course', 'time'],
+                synonyms: [],
+                constraint_p: 0.78,
+                tip: 'as a matter of fact — L1 级高约束词块'
+              },
+              post: "fact, she'd already seen our product."
+            }
+          ]
+        }
+      ];
+
+      const state = {
+        decodeOk: true,
+        hardLimit: false, // unlocked after session if criteria met; can simulate
+        clipIdx: 0,
+        segIdx: 0,
+        phase: 'idle', // pre | pause | post | tail
+        answers: [], // {pointId, mode, weight, responseMs, timedOut, verdict, markerId?}
+        pauseStartedAt: 0,
+        timerHandle: null,
+        answeredThisPause: false
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          setTimeout(() => onend && onend(), Math.min(1800, 40 * text.split(/\s+/).length));
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 1.05;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function beep() {
+        const el = $('#beep');
+        el.classList.remove('on');
+        void el.offsetWidth;
+        el.classList.add('on');
+      }
+
+      function toast(msg, kind) {
+        const t = $('#toast');
+        t.textContent = msg;
+        t.className = 'toast show' + (kind ? ' ' + kind : '');
+        clearTimeout(toast._h);
+        toast._h = setTimeout(() => t.classList.remove('show'), 1500);
+      }
+
+      function show(name) {
+        stopSpeak();
+        clearTimeout(state.timerHandle);
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          play: 's-play',
+          tail: 's-tail',
+          result: 's-result',
+          markers: 's-markers'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') updateGate();
+        if (name === 'result') renderResult();
+        if (name === 'markers') renderMarkers();
+      }
+
+      function updateGate() {
+        const g = $('#gate');
+        if (state.decodeOk) {
+          g.className = 'gate';
+          g.querySelector('span').textContent = '解码门槛 ≥50% · 当前 58% · 可进训练队列';
+          $('#gate-msg').textContent =
+            '诊断入口：1.0× 与 1.25× 理解差 >20pp 的人最需要。门槛最低、反馈最快 → 第 2 周巩固习惯。';
+          $('#start-btn').textContent = '开始今日预测 · 2 段';
+        } else {
+          g.className = 'gate warn';
+          g.querySelector('span').textContent = '解码准确率 42% · 未达门槛（需 ≥50%）';
+          $('#gate-msg').textContent = '体验档仍可试。正式队列请先回解码站。本模块门槛是技巧线里最低的。';
+          $('#start-btn').textContent = '体验档 · 仍可试做';
+        }
+      }
+
+      function allPoints() {
+        return CLIPS.flatMap((c) => c.segments.map((s) => s.point));
+      }
+
+      function renderDots() {
+        const points = allPoints();
+        const answered = new Set(state.answers.map((a) => a.pointId));
+        const current = CLIPS[state.clipIdx].segments[state.segIdx]
+          ? CLIPS[state.clipIdx].segments[state.segIdx].point.id
+          : null;
+        $('#dots').innerHTML = points
+          .map((p) => {
+            const a = state.answers.find((x) => x.pointId === p.id);
+            let cls = '';
+            if (a) cls = a.weight > 0 ? 'done' : 'miss';
+            else if (p.id === current && state.phase === 'pause') cls = 'now';
+            return '<i class="' + cls + '"></i>';
+          })
+          .join('');
+      }
+
+      function startSession() {
+        state.clipIdx = 0;
+        state.segIdx = 0;
+        state.answers = [];
+        state.phase = 'idle';
+        state.answeredThisPause = false;
+        // Simulate prior hard-limit unlock for returning users (toggle via long session result)
+        show('play');
+        runSegment();
+      }
+
+      function runSegment() {
+        clearTimeout(state.timerHandle);
+        const clip = CLIPS[state.clipIdx];
+        if (state.segIdx >= clip.segments.length) {
+          playTail();
+          return;
+        }
+        const seg = clip.segments[state.segIdx];
+        state.phase = 'pre';
+        state.answeredThisPause = false;
+        $('#play-title').textContent = clip.title;
+        $('#play-mode').textContent =
+          seg.point.mode === 'A' ? '模式 A · 词块' : '模式 B · 走向';
+        $('#pause-slot').innerHTML = '';
+        $('#skip-wait').style.display = 'none';
+        $('#wave').className = 'wave live';
+        $('#wave-t').textContent = '语流中…无文字题干';
+        renderDots();
+        speak(seg.pre, 1.05, () => openPause(seg));
+      }
+
+      function openPause(seg) {
+        state.phase = 'pause';
+        state.pauseStartedAt = Date.now();
+        state.answeredThisPause = false;
+        beep();
+        $('#wave').className = 'wave paused';
+        $('#wave-t').textContent = '⏸ 高约束点 · 猜下一步';
+        renderDots();
+
+        const limitMs = state.hardLimit ? 2000 : 4000;
+        const p = seg.point;
+        let html =
+          '<div class="pause-card"><div class="row between">' +
+          '<span class="chip">' +
+          (p.mode === 'A' ? '词块层' : '走向层') +
+          '</span>' +
+          '<span class="tiny muted">' +
+          (state.hardLimit ? '硬限时 2s' : '限时 ' + limitMs / 1000 + 's') +
+          '</span></div>';
+
+        if (p.mode === 'B') {
+          html +=
+            '<p style="margin:10px 0 8px;font-family:var(--font-display);font-size:1.15rem;font-weight:650">' +
+            p.question +
+            '</p><div class="stack">';
+          p.candidates.forEach((c) => {
+            html +=
+              '<button class="choice" type="button" data-ans="' +
+              c.id +
+              '">' +
+              c.label +
+              '</button>';
+          });
+          html += '</div>';
+        } else {
+          html +=
+            '<p style="margin:10px 0 8px;font-family:var(--font-display);font-size:1.15rem;font-weight:650">下一个词块是？</p><div class="stack">';
+          p.candidates.forEach((c) => {
+            html +=
+              '<button class="choice" type="button" data-ans="' +
+              c +
+              '"><em style="font-style:normal;opacity:.45">…</em> ' +
+              c +
+              '</button>';
+          });
+          html += '</div>';
+        }
+        html +=
+          '<div class="timer ' +
+          (state.hardLimit ? 'hard' : 'soft') +
+          '"><i style="animation-duration:' +
+          limitMs +
+          'ms"></i></div>';
+        html +=
+          '<div class="note" style="margin-top:8px">题干不给文字。揭晓后才出现 context。</div></div>';
+        $('#pause-slot').innerHTML = html;
+
+        $$('#pause-slot .choice').forEach((btn) => {
+          btn.onclick = () => submitAnswer(btn.dataset.ans, false);
+        });
+
+        state.timerHandle = setTimeout(() => {
+          if (!state.answeredThisPause) submitAnswer(null, true);
+        }, limitMs);
+      }
+
+      function classifyA(answer, point) {
+        if (!answer) return { verdict: 'miss', weight: 0 };
+        if (answer === point.gold) return { verdict: 'exact', weight: 1 };
+        if ((point.synonyms || []).includes(answer)) return { verdict: 'synonym', weight: 0.7 };
+        // crude POS: all candidates are same slot → if wrong candidate still "pos-ish"
+        if (point.candidates.includes(answer)) return { verdict: 'pos_match', weight: 0.3 };
+        return { verdict: 'miss', weight: 0 };
+      }
+
+      function submitAnswer(answer, timedOut) {
+        if (state.answeredThisPause || state.phase !== 'pause') return;
+        state.answeredThisPause = true;
+        clearTimeout(state.timerHandle);
+
+        const clip = CLIPS[state.clipIdx];
+        const seg = clip.segments[state.segIdx];
+        const p = seg.point;
+        const responseMs = Date.now() - state.pauseStartedAt;
+
+        let verdict = 'miss';
+        let weight = 0;
+        if (p.mode === 'B') {
+          if (!timedOut && answer === p.gold) {
+            verdict = 'exact';
+            weight = 1;
+          }
+        } else {
+          const r = classifyA(timedOut ? null : answer, p);
+          verdict = timedOut ? 'miss' : r.verdict;
+          weight = timedOut ? 0 : r.weight;
+        }
+
+        state.answers.push({
+          pointId: p.id,
+          mode: p.mode,
+          weight,
+          responseMs,
+          timedOut: !!timedOut,
+          verdict,
+          markerId: p.markerId || null,
+          tip: p.tip,
+          gold: p.gold,
+          answer
+        });
+
+        // Mark choices
+        $$('#pause-slot .choice').forEach((btn) => {
+          const v = btn.dataset.ans;
+          if (p.mode === 'A') {
+            if (v === p.gold) btn.classList.add('gold');
+            if (answer && v === answer && weight <= 0) btn.classList.add('miss');
+            if (answer && v === answer && weight > 0) btn.classList.add('hit');
+          } else {
+            if (v === p.gold) btn.classList.add('gold');
+            if (answer && v === answer && answer !== p.gold) btn.classList.add('miss');
+            if (answer && v === answer && answer === p.gold) btn.classList.add('hit');
+          }
+          btn.disabled = true;
+        });
+
+        // Overlay feedback — do NOT block playback
+        if (timedOut) toast('超时 · ' + p.tip, 'bad');
+        else if (weight >= 1) toast('命中 · ' + p.tip, 'good');
+        else if (weight >= 0.7) toast('同义命中 0.7 · ' + p.tip, 'good');
+        else if (weight > 0) toast('结构接近 0.3 · 金标是「' + (p.mode === 'A' ? p.gold : '让步/转折等') + '」', 'bad');
+        else toast((p.mode === 'A' ? '金标「' + p.gold + '」· ' : '') + p.tip, 'bad');
+
+        // Reveal context briefly while continuing
+        const ctx =
+          '<div class="panel tiny" style="margin-top:8px"><span class="muted">揭晓 context：</span> ' +
+          seg.pre +
+          ' <strong>' +
+          (p.mode === 'A' ? p.gold : p.markerSurface) +
+          '</strong>…</div>';
+        $('#pause-slot').insertAdjacentHTML('beforeend', ctx);
+
+        // Continue audio immediately
+        state.phase = 'post';
+        $('#wave').className = 'wave live';
+        $('#wave-t').textContent = '继续播放 · 反馈叠在语流上';
+        renderDots();
+        speak(seg.post, 1.05, () => {
+          state.segIdx += 1;
+          setTimeout(runSegment, 280);
+        });
+      }
+
+      function playTail() {
+        const clip = CLIPS[state.clipIdx];
+        show('tail');
+        $('#tail-next').disabled = true;
+        $('#tail-next').textContent =
+          state.clipIdx < CLIPS.length - 1 ? '下一段' : '看本次结果';
+        $('#tail-t').textContent = '连续播放中…无暂停点';
+        $('#tail-wave').className = 'wave live';
+        speak(clip.tail, 1.05, () => {
+          $('#tail-wave').className = 'wave';
+          $('#tail-t').textContent = '段末完成';
+          $('#tail-next').disabled = false;
+        });
+      }
+
+      function nextAfterTail() {
+        if (state.clipIdx < CLIPS.length - 1) {
+          state.clipIdx += 1;
+          state.segIdx = 0;
+          show('play');
+          runSegment();
+        } else {
+          show('result');
+        }
+      }
+
+      function renderResult() {
+        const n = state.answers.length;
+        const hit = n ? state.answers.reduce((s, a) => s + a.weight, 0) / n : 0;
+        const rts = state.answers.filter((a) => !a.timedOut).map((a) => a.responseMs);
+        const avgRt = rts.length ? rts.reduce((s, x) => s + x, 0) / rts.length : 0;
+        const dir = state.answers.filter((a) => a.mode === 'B');
+        const dirHit = dir.length
+          ? dir.filter((a) => a.weight >= 1).length / dir.length
+          : 0;
+        const timeoutRate = n
+          ? state.answers.filter((a) => a.timedOut).length / n
+          : 0;
+
+        $('#result-hit').textContent = Math.round(hit * 100) + '%';
+        $('#result-rt').textContent = (avgRt / 1000).toFixed(1) + 's';
+        $('#result-dir').textContent = Math.round(dirHit * 100) + '%';
+
+        const slow = avgRt > 2500;
+        const thinking = hit >= 0.6 && slow;
+        if (thinking) {
+          state.hardLimit = true;
+          $('#result-title').textContent = '你是想出来的';
+          $('#result-judge').textContent =
+            '命中率 ' +
+            Math.round(hit * 100) +
+            '%（↑）但平均反应 ' +
+            (avgRt / 1000).toFixed(1) +
+            ' 秒。你是想出来的，不是预感到的。';
+          $('#result-hard').style.display = 'block';
+        } else if (hit >= 0.6 && avgRt <= 2200) {
+          $('#result-title').textContent = '预感在线';
+          $('#result-judge').textContent =
+            '命中够快。迁移验证看 1.25× 速度下的理解率——认知紧张时预测才显形。';
+          $('#result-hard').style.display = 'none';
+        } else if (timeoutRate > 0.25) {
+          $('#result-title').textContent = '该降一档';
+          $('#result-judge').textContent =
+            '超时率偏高。先把约束阈值抬到 L1/L2（P≥0.45），别在低约束点猜谜。';
+          $('#result-hard').style.display = 'none';
+        } else {
+          $('#result-title').textContent = '预期空间还在扩';
+          $('#result-judge').textContent =
+            '词块层把搜索空间压窄；走向层教你别把话语标记当废话滤掉。';
+          $('#result-hard').style.display = thinking ? 'block' : 'none';
+        }
+
+        const litNow = state.answers.filter(
+          (a) => a.mode === 'B' && a.weight >= 1 && a.markerId,
+        );
+        if (litNow.length) {
+          litNow.forEach((a) => {
+            Object.values(MARKER_BANK).forEach((g) => {
+              g.items.forEach((it) => {
+                if (it.id === a.markerId) it.lit = true;
+              });
+            });
+          });
+          $('#result-markers').innerHTML = litNow
+            .map((a) => {
+              const tip = allPoints().find((p) => p.id === a.pointId);
+              return (
+                '<span class="marker-dot lit">● ' +
+                (tip && tip.markerSurface ? tip.markerSurface : a.markerId) +
+                '</span>'
+              );
+            })
+            .join('');
+        } else {
+          $('#result-markers').innerHTML =
+            '<span class="note">本次未点亮新标记。走向题答对才会点亮。</span>';
+        }
+
+        const doneAll = state.answers.length === allPoints().length;
+        $('#result-check').textContent = doneAll
+          ? '打卡：已完成全部预测点 ✓'
+          : '打卡：未完成（有跳过）';
+      }
+
+      function renderMarkers() {
+        let lit = 0;
+        let total = 0;
+        $('#marker-groups').innerHTML = Object.values(MARKER_BANK)
+          .map((g) => {
+            const row = g.items
+              .map((it) => {
+                total += 1;
+                if (it.lit) lit += 1;
+                return (
+                  '<span class="marker-dot ' +
+                  (it.lit ? 'lit' : 'empty') +
+                  '">' +
+                  (it.lit ? '●' : '○') +
+                  ' ' +
+                  it.surface +
+                  '</span>'
+                );
+              })
+              .join('');
+            return (
+              '<div class="panel"><div class="tiny muted">' +
+              g.label +
+              '</div><div style="margin-top:8px">' +
+              row +
+              '</div></div>'
+            );
+          })
+          .join('');
+        $('#marker-count').textContent = '点亮 ' + lit + ' / ' + total;
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGate();
+      };
+      $('#start-btn').onclick = () => startSession();
+      $('#tail-next').onclick = () => nextAfterTail();
+      $('#to-markers').onclick = () => show('markers');
+      $('#skip-wait').onclick = () => submitAnswer(null, true);
+
+      updateGate();
+    })();
+  </script>
+</body>
+</html>
