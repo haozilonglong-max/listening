@@ -337,6 +337,56 @@
       font-size: 1.5rem;
       margin-top: 4px;
     }
+    .radar-row {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    svg.radar { width: 118px; height: 118px; }
+    .block-card {
+      border-radius: 14px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    .block-card.fixed {
+      border-color: rgba(224,122,58,.35);
+      background: #fff7f0;
+    }
+    .conf {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .conf button {
+      flex: 1;
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: rgba(20,28,40,.05);
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .conf button.on {
+      background: var(--void);
+      color: #fff;
+    }
+    .gate-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #e8f3ec;
+      border: 1px solid rgba(61,122,85,.25);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .gate-bar.warn {
+      background: #f5ead4;
+      border-color: rgba(224,122,58,.28);
+    }
     @media (max-width: 520px) {
       .shell { padding: 0; }
       .caption, .hint { display: none; }
@@ -365,44 +415,88 @@
       <section class="screen on" id="s-home">
         <div>
           <div class="brand">断线重连</div>
-          <div class="muted tiny">崩溃恢复 · 单次 3 分钟 · L2</div>
+          <div class="muted tiny">技巧线 · 第 1 周固定块 · 崩溃恢复</div>
+        </div>
+
+        <div class="gate-bar" id="gate-bar">
+          <span>解码门槛 ≥55% · 当前 61%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
         </div>
 
         <div class="panel void">
-          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">主指标</div>
-          <div class="row between" style="margin-top:8px;align-items:flex-end">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">能力雷达 · 主视觉</div>
+          <div class="radar-row" style="margin-top:10px">
+            <svg class="radar" id="radar" viewBox="0 0 120 120" aria-hidden="true"></svg>
             <div>
-              <div class="tiny" style="opacity:.75">上周平均恢复延迟</div>
-              <div style="font-family:var(--font-display);font-size:2.2rem;margin-top:4px">8.1s</div>
-            </div>
-            <div style="text-align:right">
-              <div class="tiny" style="opacity:.75">趋势</div>
-              <div style="font-size:1.2rem;font-weight:700;color:#f0b48a">↓ 在下降</div>
+              <div class="tiny" style="opacity:.75">专属指标</div>
+              <div style="font-family:var(--font-display);font-size:1.9rem;margin:2px 0">恢复延迟</div>
+              <div class="tiny" style="opacity:.85">上周 8.1s → 目标 ↓25%/4周</div>
+              <div class="note" style="color:rgba(245,247,250,.65);margin-top:6px">连续天数不作主视觉</div>
             </div>
           </div>
-          <p style="margin:12px 0 0;opacity:.9;font-size:13px;line-height:1.45">
-            这里听不懂是我们设计的。你要练的是接下来怎么办。
-          </p>
+        </div>
+
+        <div class="stack">
+          <div class="block-card fixed">
+            <div class="row between">
+              <span class="chip">固定块 · 3 分钟</span>
+              <span class="tiny muted">本周不换</span>
+            </div>
+            <strong style="display:block;margin-top:6px;font-family:var(--font-display);font-size:1.15rem">断线重连</strong>
+            <div class="tiny muted">先建立「没全懂也能继续」的心理许可</div>
+          </div>
+          <div class="block-card">
+            <div class="row between">
+              <span class="chip ghost">轮转块 · 2–3 分钟</span>
+              <span class="tiny muted">今日：预测引擎</span>
+            </div>
+            <div class="tiny muted" style="margin-top:6px">完成后可去轮转块；单日只出现 2 个模块，防负荷叠加。</div>
+          </div>
         </div>
 
         <div class="stat-grid">
           <div class="stat">
             <span class="tiny muted">黑洞前保持率</span>
             <strong>0.92</strong>
-            <div class="note">不得 &lt; 0.6，防整段放弃</div>
+            <div class="note">约束指标，不得下降</div>
           </div>
           <div class="stat">
-            <span class="tiny muted">今日类型</span>
-            <strong style="font-size:1.1rem;margin-top:8px">N 噪音 / S 提速</strong>
+            <span class="tiny muted">打卡判定</span>
+            <strong style="font-size:1rem;margin-top:8px">≥1 个黑洞后桩答对</strong>
           </div>
         </div>
 
-        <div class="panel warn tiny">
-          不适合解码准确率 &lt; 45% 的用户——对他们来说整段都是黑洞。前置：解码站 ≥ 55%。
+        <div class="panel warn tiny" id="gate-msg">
+          铁律：技巧不能替代解码。未达门槛可体验，但不进长期训练队列。
         </div>
 
-        <button class="cta signal" type="button" id="start-btn">开始今日恢复训练</button>
-        <button class="linkish" type="button" id="skip-contract-note">首次必看心理契约（不可跳过）</button>
+        <button class="cta signal" type="button" id="start-btn">开始固定块 · 断线重连</button>
+        <button class="linkish" type="button" id="skip-contract-note">查看心理契约文案</button>
+        <a class="linkish" href="./skills-line.html" style="text-align:center;display:block;text-decoration:none">打开技巧线总控台 →</a>
+      </section>
+
+      <!-- CALIBRATION overlay step inserted in quiz flow via JS -->
+      <section class="screen" id="s-calib">
+        <div class="topbar">
+          <span class="tiny muted">校准图层</span>
+          <strong>你有多确定？</strong>
+          <span class="tiny muted">+20s</span>
+        </div>
+        <div class="panel teal tiny">抽样约 30% 的题附加自信度评级。高自信错误 &gt;25% 时强制加开此图层。</div>
+        <div class="panel">
+          <div class="tiny muted" id="calib-q">刚才那题</div>
+          <p class="quote" style="margin:8px 0 0;font-size:1.15rem">你对自己的答案有多确定？</p>
+          <div class="conf" id="conf-btns">
+            <button type="button" data-c="1">1<br>猜的</button>
+            <button type="button" data-c="2">2</button>
+            <button type="button" data-c="3">3</button>
+            <button type="button" data-c="4">4</button>
+            <button type="button" data-c="5">5<br>很确定</button>
+          </div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="calib-next" disabled>继续</button>
+        </div>
       </section>
 
       <!-- CONTRACT -->
@@ -522,9 +616,9 @@
 
       <!-- DONE -->
       <section class="screen" id="s-done">
-        <div class="brand" style="text-align:center;margin-top:8px">接上了</div>
+        <div class="brand" style="text-align:center;margin-top:8px" id="done-title">接上了</div>
         <div class="panel void" style="text-align:center">
-          <div class="tiny" style="opacity:.75">本次恢复延迟</div>
+          <div class="tiny" style="opacity:.75">本次恢复延迟 · 能力指标</div>
           <div class="metric" style="color:#f5f7fa;margin:8px 0" id="done-latency">—</div>
           <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="done-msg">
             不慌了，比上周快。继续轮转黑洞类型，避免只适应噪音型。
@@ -532,13 +626,16 @@
         </div>
         <div class="stat-grid">
           <div class="stat">
-            <span class="tiny muted">黑洞前保持</span>
-            <strong id="done-pre">—</strong>
+            <span class="tiny muted">打卡</span>
+            <strong id="done-checkin" style="font-size:1.05rem">—</strong>
           </div>
           <div class="stat">
             <span class="tiny muted">计入画像</span>
             <strong id="done-valid" style="font-size:1.1rem">是</strong>
           </div>
+        </div>
+        <div class="panel teal tiny" id="done-rotate">
+          固定块完成 → 可做今日轮转块「预测引擎」。第 6 周回测：重做第 1 周材料，体感进步比图表重要。
         </div>
         <div class="footer">
           <button class="cta" type="button" data-home>回到首页</button>
@@ -547,7 +644,7 @@
 
       <nav class="nav show" id="nav">
         <span class="on">今日</span>
-        <span>延迟曲线</span>
+        <span>雷达</span>
         <span>我的</span>
       </nav>
     </div>
@@ -662,10 +759,15 @@
         playing: false,
         progress: 0,
         answers: {}, // qid -> option index
+        confidence: {}, // qid -> 1-5
         qIndex: 0,
         recoveryLag: null,
         preAcc: null,
-        valid: true
+        valid: true,
+        checkin: false,
+        decodeOk: true,
+        pendingAfterCalib: null,
+        calibFor: null
       };
 
       let raf = null;
@@ -708,6 +810,66 @@
         window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
       }
 
+      function drawRadar() {
+        const svg = $('#radar');
+        if (!svg) return;
+        // recovery inverted (lower better), others placeholder skills
+        const vals = [0.55, 0.4, 0.35, 0.45, 0.5]; // recovery, coref, predict, stance, selection
+        const labels = ['恢复', '指代', '预测', '弦外', '取舍'];
+        const cx = 60, cy = 62, r = 36, n = vals.length;
+        let poly = [];
+        let axes = '';
+        let labs = '';
+        for (let i = 0; i < n; i++) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          axes +=
+            '<line x1="' +
+            cx +
+            '" y1="' +
+            cy +
+            '" x2="' +
+            (cx + Math.cos(ang) * r) +
+            '" y2="' +
+            (cy + Math.sin(ang) * r) +
+            '" stroke="rgba(245,247,250,.2)" />';
+          labs +=
+            '<text x="' +
+            (cx + Math.cos(ang) * (r + 12)) +
+            '" y="' +
+            (cy + Math.sin(ang) * (r + 12)) +
+            '" text-anchor="middle" dominant-baseline="middle" font-size="8" fill="rgba(245,247,250,.65)">' +
+            labels[i] +
+            '</text>';
+          poly.push(
+            cx + Math.cos(ang) * r * vals[i] + ',' + (cy + Math.sin(ang) * r * vals[i]),
+          );
+        }
+        svg.innerHTML =
+          axes +
+          '<polygon points="' +
+          poly.join(' ') +
+          '" fill="rgba(224,122,58,.28)" stroke="#f0b48a" stroke-width="1.5" />' +
+          labs;
+      }
+
+      function updateGateUI() {
+        const bar = $('#gate-bar');
+        const msg = $('#gate-msg');
+        if (state.decodeOk) {
+          bar.className = 'gate-bar';
+          bar.querySelector('span').textContent = '解码门槛 ≥55% · 当前 61% · 可进训练队列';
+          msg.textContent =
+            '铁律：技巧不能替代解码。触发信号教学必须出现——只给对错视为设计未完成。';
+          $('#start-btn').textContent = '开始固定块 · 断线重连';
+        } else {
+          bar.className = 'gate-bar warn';
+          bar.querySelector('span').textContent = '解码准确率 42% · 未达门槛';
+          msg.textContent =
+            '你现在最该补的是解码。技巧线仅开放体验档，不进入长期训练队列，也不推送通知。';
+          $('#start-btn').textContent = '体验档 · 仍可试做（不进队列）';
+        }
+      }
+
       function show(name) {
         stopSpeak();
         $$('.screen').forEach((el) => el.classList.remove('on'));
@@ -716,6 +878,7 @@
           contract: 's-contract',
           listen: 's-listen',
           quiz: 's-quiz',
+          calib: 's-calib',
           latency: 's-latency',
           reveal: 's-reveal',
           signals: 's-signals',
@@ -723,6 +886,10 @@
         };
         $('#' + map[name]).classList.add('on');
         $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') {
+          drawRadar();
+          updateGateUI();
+        }
         if (name === 'quiz') renderQuiz();
         if (name === 'latency') renderLatency();
         if (name === 'reveal') renderReveal();
@@ -747,7 +914,10 @@
         if (state.playing) return;
         state.playing = true;
         state.answers = {};
+        state.confidence = {};
         state.qIndex = 0;
+        state.pendingAfterCalib = null;
+        state.calibFor = null;
         playStart = performance.now();
         $('#play-btn').disabled = true;
         $('#play-btn').textContent = '播放中…不可暂停 / 不可回放';
@@ -795,6 +965,20 @@
         setTimeout(() => show('quiz'), 350);
       }
 
+      function needsCalibration(q) {
+        // ~30% sample: landmark lm2 in this prototype
+        return q.id === 'lm2';
+      }
+
+      function openCalib(q, nextAction) {
+        state.calibFor = q.id;
+        state.pendingAfterCalib = nextAction;
+        $('#calib-q').textContent = q.tag + ' · 校准图层（自信校准仪）';
+        $$('#conf-btns button').forEach((b) => b.classList.remove('on'));
+        $('#calib-next').disabled = true;
+        show('calib');
+      }
+
       function renderQuiz() {
         const qs = CLIP.questions;
         const q = qs[state.qIndex];
@@ -804,7 +988,7 @@
         $('#quiz-hint').textContent =
           q.kind === 'pre'
             ? '黑洞前题：防止学会「整段放弃」。保持率过低则本次延迟不计入画像。'
-            : '信息桩按时间排序。答对的最早桩 = 恢复时刻。';
+            : '信息桩按时间排序。答对的最早桩 = 恢复时刻。打卡需至少答对 1 个黑洞后桩。';
         const chosen = state.answers[q.id];
         $('#q-opts').innerHTML = q.options
           .map((opt, i) => {
@@ -854,6 +1038,8 @@
         }
 
         state.valid = state.preAcc >= 0.6;
+        // 打卡：无法糊弄——至少答对一个黑洞后信息桩（总纲 §4.3）
+        state.checkin = !state.censored;
       }
 
       function renderLatency() {
@@ -961,26 +1147,65 @@
         $('#done-latency').textContent = state.censored
           ? 'censored'
           : state.recoveryLag.toFixed(1) + 's';
-        $('#done-pre').textContent = (state.preAcc * 100).toFixed(0) + '%';
-        $('#done-valid').textContent = state.valid ? '是' : '否·拦截';
+        $('#done-checkin').textContent = state.checkin
+          ? '已打卡 ✓'
+          : '未打卡（需答对≥1桩）';
+        $('#done-valid').textContent = state.valid
+          ? state.decodeOk
+            ? '是'
+            : '体验档·不入队'
+          : '否·拦截';
+        $('#done-title').textContent = state.checkin ? '接上了' : '还没接上';
         if (!state.valid) {
           $('#done-msg').textContent =
             '先稳住黑洞前的信息。恢复训练建立在「前半段仍在听」之上。';
         } else if (state.censored) {
           $('#done-msg').textContent =
-            '这次没接上。降档或换黑洞类型再来——平台期时优先补类型多样性。';
+            '这次没接上，不记打卡。降档或换黑洞类型——平台期优先补类型多样性。';
         } else if (state.recoveryLag <= 5.5) {
           $('#done-msg').textContent =
-            '不慌了，接得上了。比上周平均更快——这比正确率可信得多。';
+            '不慌了，接得上了。能力指标是恢复延迟，不是理解率，也不是天数。';
         } else {
           $('#done-msg').textContent =
             '你接上了，还可以更快。盯住话语标记，把恢复动作提前。';
         }
+        if (!state.decodeOk) {
+          $('#done-rotate').textContent =
+            '体验档完成。报告提示：你现在最该补的是解码（解码站 ≥55% 后再入训练队列）。';
+        } else if (state.checkin) {
+          $('#done-rotate').textContent =
+            '固定块打卡完成 → 可做今日轮转块「预测引擎」。第 6 周回测重做本周材料，体感进步比图表重要。';
+        } else {
+          $('#done-rotate').textContent =
+            '未满足打卡动作（≥1 个黑洞后桩答对）。播放完毕本身绝不算打卡。';
+        }
         state.firstTime = false;
+      }
+
+      function advanceFromQuiz() {
+        const qs = CLIP.questions;
+        const q = qs[state.qIndex];
+        const goNext = () => {
+          if (state.qIndex >= qs.length - 1) {
+            show('latency');
+            return;
+          }
+          state.qIndex += 1;
+          show('quiz');
+        };
+        if (needsCalibration(q) && state.confidence[q.id] == null) {
+          openCalib(q, goNext);
+          return;
+        }
+        goNext();
       }
 
       // Events
       $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGateUI();
+      };
       $('#start-btn').onclick = () => {
         if (state.firstTime) show('contract');
         else show('listen');
@@ -991,17 +1216,26 @@
         show('listen');
       };
       $('#play-btn').onclick = startPlay;
-      $('#q-next').onclick = () => {
-        if (state.qIndex >= CLIP.questions.length - 1) {
-          show('latency');
-          return;
-        }
-        state.qIndex += 1;
-        renderQuiz();
+      $('#q-next').onclick = advanceFromQuiz;
+      $$('#conf-btns button').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#conf-btns button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.confidence[state.calibFor] = Number(btn.dataset.c);
+          $('#calib-next').disabled = false;
+        };
+      });
+      $('#calib-next').onclick = () => {
+        const fn = state.pendingAfterCalib;
+        state.pendingAfterCalib = null;
+        if (fn) fn();
       };
       $('#to-reveal').onclick = () => show('reveal');
       $('#to-signals').onclick = () => show('signals');
       $('#finish-btn').onclick = () => show('done');
+
+      drawRadar();
+      updateGateUI();
     })();
   </script>
 </body>

@@ -1,7 +1,6 @@
-# 断线重连 · 浏览器原型
+# 断线重连 + 技巧线总控台
 
-双击打开 [`prototype.html`](./prototype.html) 或仓库根目录 [`../reconnect.html`](../reconnect.html)。
+- [`../skills-line.html`](../skills-line.html) 或 [`skills-line.html`](./skills-line.html) — 技巧线总控台
+- [`prototype.html`](./prototype.html) / [`../reconnect.html`](../reconnect.html) — 断线重连（已按总纲对齐）
 
-依据《断线重连 · 产品设计手册 v0.1》：崩溃恢复训练；黑洞埋点；恢复延迟主指标；心理契约；触发信号教学。
-
-建议 Chrome。原型用语音合成模拟提速黑洞；正式版按手册做噪音/提速/词汇等类型与硬约束校验。
+双击打开即可。建议 Chrome。
