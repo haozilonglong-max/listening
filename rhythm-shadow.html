@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>节拍跟读 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a2230;
+      --paper: #f0eee8;
+      --card: #fffcf6;
+      --line: rgba(26, 34, 48, 0.12);
+      --ink2: #243447;
+      --coral: #c24e3a;
+      --teal: #1f6f6a;
+      --teal-deep: #134844;
+      --sand: #e8d7c0;
+      --good: #3d7a55;
+      --mid: #b8892d;
+      --bad: #b5453a;
+      --font-ui: 'Sora', system-ui, sans-serif;
+      --font-display: 'Fraunces', Georgia, serif;
+      --shadow: 0 18px 46px rgba(26, 34, 48, 0.16);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1000px 480px at 0% -10%, #cfe4e1 0%, transparent 55%),
+        radial-gradient(800px 400px at 100% 0%, #ecd9c4 0%, transparent 48%),
+        linear-gradient(165deg, #ebe8e0 0%, #dde8e5 48%, #f1ebe3 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px 36px;
+      gap: 12px;
+    }
+    .caption { text-align: center; max-width: 460px; }
+    .caption h1 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .caption p { margin: 0; color: rgba(26,34,48,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%);
+      text-align: center;
+      font-size: 13px;
+      color: rgba(26,34,48,.62);
+      background: rgba(255,252,246,.72);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%);
+      height: min(860px, calc(100vh - 150px));
+      min-height: 640px;
+      background: linear-gradient(180deg, #f7f5ef 0%, #ebe8e0 100%);
+      border-radius: 34px;
+      box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      padding: 14px 22px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(26,34,48,.48);
+    }
+    .screen {
+      display: none;
+      flex: 1;
+      overflow: auto;
+      padding: 8px 18px 20px;
+      flex-direction: column;
+      gap: 12px;
+      animation: up .32s cubic-bezier(.22,1,.36,1);
+    }
+    .screen.on { display: flex; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes beatPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+    @keyframes sweep {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+    .brand {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .muted { color: rgba(26,34,48,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 36px;
+      gap: 8px;
+    }
+    .icon-btn {
+      min-width: 36px; min-height: 36px;
+      border-radius: 11px;
+      background: rgba(26,34,48,.06);
+      font-weight: 600;
+    }
+    .linkish {
+      background: transparent;
+      color: rgba(26,34,48,.55);
+      padding: 6px;
+    }
+    .cta {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      background: var(--teal);
+      color: #f4fffd;
+      font-weight: 700;
+      padding: 13px 16px;
+    }
+    .cta:hover { filter: brightness(1.05); }
+    .cta.secondary {
+      background: transparent;
+      color: var(--teal-deep);
+      border: 1px solid rgba(31,111,106,.28);
+    }
+    .cta.coral { background: var(--coral); }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .panel.teal { background: #e5f1ef; border-color: rgba(31,111,106,.2); }
+    .panel.warn { background: #f5ead4; border-color: rgba(184,137,45,.28); }
+    .panel.dark {
+      background: linear-gradient(145deg, #134844, #1f6f6a);
+      color: #f4fffd;
+      border: 0;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--sand);
+      font-size: 12px;
+      font-weight: 600;
+      color: #6a3f18;
+    }
+    .chip.ghost { background: rgba(26,34,48,.06); color: var(--ink); }
+    .chip.on { background: var(--teal); color: white; }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mode-switch button {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      font-weight: 700;
+      text-align: left;
+    }
+    .mode-switch button.on {
+      border-color: var(--teal);
+      background: #e5f1ef;
+      color: var(--teal-deep);
+    }
+    .mode-switch small {
+      display: block;
+      font-weight: 500;
+      color: rgba(26,34,48,.55);
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .steps i {
+      display: block;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(26,34,48,.1);
+    }
+    .steps i.on { background: linear-gradient(90deg, var(--teal), #3d9a8f); }
+    .sentence-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .beat-track {
+      position: relative;
+      height: 72px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      margin: 6px 0;
+      overflow: hidden;
+    }
+    .beat-track .playhead {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: var(--coral);
+      left: 0;
+      opacity: 0;
+      transition: left .05s linear;
+    }
+    .beat-track.playing .playhead { opacity: 1; }
+    .beat {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: transparent;
+      border: 2px solid var(--teal);
+    }
+    .beat.stress {
+      width: 18px; height: 18px;
+      background: var(--teal);
+      border: 0;
+    }
+    .beat.weak {
+      width: 10px; height: 10px;
+      opacity: .75;
+    }
+    .beat.hit { animation: beatPulse .35s ease; background: var(--coral); border-color: var(--coral); }
+    .beat.user {
+      border-color: var(--coral);
+      background: transparent;
+    }
+    .beat.user.stress { background: var(--coral); }
+    .words {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .words .s { font-weight: 700; color: var(--teal-deep); }
+    .words .w { color: rgba(26,34,48,.55); font-weight: 500; }
+    .compare-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .tier {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+    .tier .dot {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+    }
+    .tier.good .dot { background: var(--good); }
+    .tier.mid .dot { background: var(--mid); }
+    .tier.bad .dot { background: var(--bad); }
+    .record-pad {
+      width: 100%;
+      min-height: 88px;
+      border-radius: 20px;
+      background: var(--ink);
+      color: white;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .record-pad.hot { background: var(--coral); }
+    .tap-pad {
+      width: 100%;
+      min-height: 140px;
+      border-radius: 22px;
+      background: linear-gradient(160deg, #134844, #1f6f6a);
+      color: #f4fffd;
+      font-weight: 700;
+      font-size: 1.1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .tap-pad.live::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(194,78,58,.2), transparent);
+      animation: sweep 1.2s linear infinite;
+    }
+    .queue {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+    }
+    .queue span {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      background: rgba(26,34,48,.06);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(26,34,48,.45);
+    }
+    .queue span.done { background: rgba(61,122,85,.2); color: var(--good); }
+    .queue span.now { background: var(--teal); color: white; }
+    .curve { width: 100%; height: 110px; display: block; }
+    .footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+    .nav {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr;
+      border-top: 1px solid var(--line);
+      padding: 10px 12px 16px;
+      background: rgba(255,252,246,.78);
+      backdrop-filter: blur(8px);
+    }
+    .nav.show { display: grid; }
+    .nav span {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(26,34,48,.4);
+      padding: 6px;
+    }
+    .nav span.on { color: var(--teal-deep); font-weight: 700; }
+    .note { font-size: 11px; color: rgba(26,34,48,.5); line-height: 1.45; }
+    .src {
+      font-size: 11px;
+      color: rgba(26,34,48,.5);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(26,34,48,.05);
+    }
+    .metric {
+      font-family: var(--font-display);
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--teal-deep);
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        min-height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>节拍跟读</h1>
+      <p>韵律可视化跟读 · 只评节奏，不评发音 · 这是听力产品</p>
+    </div>
+    <div class="hint">双击打开即可。建议 Chrome。目标是「跟上节奏」，不是「说得像」。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <!-- HOME -->
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">节拍跟读</div>
+          <div class="muted tiny">每天 8 句 · 2–3 分钟 · 材料来自听过的句子</div>
+        </div>
+
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75;letter-spacing:.06em;text-transform:uppercase">今日训练</div>
+          <h2 style="margin:8px 0 6px;font-family:var(--font-display);font-size:1.55rem;line-height:1.2">
+            跟上节奏，不是说得像
+          </h2>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            开口只是训练听觉表征的手段。评分只看节奏对齐度。
+          </p>
+          <div class="queue" id="home-queue" style="margin-top:14px"></div>
+        </div>
+
+        <div class="panel">
+          <div class="tiny muted">模式（一等公民并列）</div>
+          <div class="mode-switch" style="margin-top:8px">
+            <button type="button" class="on" data-mode="VOICE" id="mode-voice">
+              出声跟读
+              <small>听 → 看 → 跟 → 评</small>
+            </button>
+            <button type="button" data-mode="SILENT" id="mode-silent">
+              静默敲击
+              <small>听到重读就点屏幕</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel teal">
+          <div class="row between">
+            <div>
+              <div class="tiny muted">非重读压缩比</div>
+              <div class="metric" id="compress-metric">0.78</div>
+            </div>
+            <div class="tiny muted" style="text-align:right;max-width:140px;line-height:1.35">
+              目标趋近 0.45<br/>越低越接近母语节奏
+            </div>
+          </div>
+          <svg class="curve" id="curve" viewBox="0 0 300 100" aria-hidden="true"></svg>
+          <div class="note">主视觉不是分数，是这条下降曲线。</div>
+        </div>
+
+        <div class="panel warn tiny">
+          今日 8 句编排：热身 2 → 失败队列 4 → 挑战 1 → 最差句重来 1。主要来自「一分钟解码站」解码失败句。
+        </div>
+
+        <button class="cta coral" type="button" id="start-btn">开始今日 8 句</button>
+        <button class="linkish" type="button" id="diary-btn">声音日记（每 4 周）→</button>
+      </section>
+
+      <!-- SESSION -->
+      <section class="screen" id="s-session">
+        <div class="topbar">
+          <button class="icon-btn" type="button" id="exit-session">←</button>
+          <strong id="phase-label">听</strong>
+          <span class="tiny muted" id="sent-progress">1/8</span>
+        </div>
+        <div class="steps" id="phase-steps">
+          <i class="on"></i><i></i><i></i><i></i>
+        </div>
+        <div class="sentence-meta">
+          <span class="src" id="sent-source">来源 · 解码站失败句</span>
+          <span class="chip ghost" id="sent-role">目标句</span>
+        </div>
+
+        <div class="panel">
+          <div class="tiny muted" id="track-label">原句节拍</div>
+          <div class="beat-track" id="target-track"></div>
+          <p class="words" id="sent-words" hidden></p>
+        </div>
+
+        <div id="user-track-wrap" class="panel" hidden>
+          <div class="tiny muted">你的节拍</div>
+          <div class="beat-track" id="user-track"></div>
+        </div>
+
+        <div id="phase-body" class="stack"></div>
+
+        <div class="footer" id="phase-footer"></div>
+      </section>
+
+      <!-- DAY DONE -->
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:8px">今日 8 句完成</div>
+        <div class="panel teal" style="text-align:center">
+          <div class="tiny muted">判定条件：完成录音/敲击，不看分数</div>
+          <div class="metric" id="done-compress" style="margin-top:8px">0.74</div>
+          <div class="tiny muted">非重读压缩比 · 今日估算</div>
+        </div>
+        <div class="stack" id="done-tiers"></div>
+        <div class="panel warn tiny">
+          跨模块效应才是合法性验证：跟读过的句型，在解码站同类音变失败率应下降。
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <!-- DIARY -->
+      <section class="screen" id="s-diary">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>声音日记</strong>
+          <span class="tiny muted">仅私有</span>
+        </div>
+        <div class="panel dark">
+          <p style="margin:0;font-family:var(--font-display);font-size:1.25rem;line-height:1.4">
+            每 4 周留一条。月底串成「我的声音变化」——进步感不需要解释。
+          </p>
+        </div>
+        <div class="panel">
+          <div class="tiny muted">本月存档（示意）</div>
+          <div class="stack" style="margin-top:8px">
+            <button class="cta secondary" type="button">▶ 第 1 周 · I should have told him</button>
+            <button class="cta secondary" type="button">▶ 第 4 周 · 尚未生成</button>
+          </div>
+        </div>
+        <div class="note">默认仅本地/私有，不做分享或社区。口音羞辱风险是红线。</div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>曲线</span>
+        <span>日记</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Syllable units with stress flags. Times are relative 0-1 for visualization.
+      const SENTENCES = [
+        {
+          id: 's1', role: '热身', source: '上周掌握句',
+          text: 'I need a break.',
+          speak: 'I need a break.',
+          syllables: [
+            { t: 'I', stress: true, at: 0.08 },
+            { t: 'need', stress: true, at: 0.32 },
+            { t: 'a', stress: false, at: 0.52 },
+            { t: 'break', stress: true, at: 0.72 }
+          ]
+        },
+        {
+          id: 's2', role: '热身', source: '上周掌握句',
+          text: 'That sounds good.',
+          speak: 'That sounds good.',
+          syllables: [
+            { t: 'That', stress: true, at: 0.12 },
+            { t: 'sounds', stress: true, at: 0.42 },
+            { t: 'good', stress: true, at: 0.72 }
+          ]
+        },
+        {
+          id: 's3', role: '目标句', source: '解码站 · CTR 失败',
+          text: 'I should have told him.',
+          speak: 'I should have told him.',
+          syllables: [
+            { t: 'I', stress: false, at: 0.06 },
+            { t: 'should', stress: true, at: 0.22 },
+            { t: 'have', stress: false, at: 0.38 },
+            { t: 'told', stress: true, at: 0.55 },
+            { t: 'him', stress: false, at: 0.78 }
+          ]
+        },
+        {
+          id: 's4', role: '目标句', source: '解码站 · WKF 失败',
+          text: 'We were going to leave.',
+          speak: 'We were going to leave.',
+          syllables: [
+            { t: 'We', stress: false, at: 0.08 },
+            { t: 'were', stress: false, at: 0.2 },
+            { t: 'go', stress: true, at: 0.36 },
+            { t: 'ing', stress: false, at: 0.48 },
+            { t: 'to', stress: false, at: 0.58 },
+            { t: 'leave', stress: true, at: 0.78 }
+          ]
+        },
+        {
+          id: 's5', role: '目标句', source: '同题连听 · sleep debt',
+          text: 'Sleep debt builds quietly.',
+          speak: 'Sleep debt builds quietly.',
+          syllables: [
+            { t: 'Sleep', stress: true, at: 0.1 },
+            { t: 'debt', stress: true, at: 0.3 },
+            { t: 'builds', stress: true, at: 0.5 },
+            { t: 'qui', stress: true, at: 0.68 },
+            { t: 'et', stress: false, at: 0.8 },
+            { t: 'ly', stress: false, at: 0.9 }
+          ]
+        },
+        {
+          id: 's6', role: '目标句', source: '解码站 · LNK 失败',
+          text: 'Turn it off for me.',
+          speak: 'Turn it off for me.',
+          syllables: [
+            { t: 'Turn', stress: true, at: 0.1 },
+            { t: 'it', stress: false, at: 0.28 },
+            { t: 'off', stress: true, at: 0.45 },
+            { t: 'for', stress: false, at: 0.62 },
+            { t: 'me', stress: true, at: 0.8 }
+          ]
+        },
+        {
+          id: 's7', role: '挑战句', source: '语速 +15%',
+          text: "I'll get back to you later.",
+          speak: "I'll get back to you later.",
+          rate: 1.15,
+          syllables: [
+            { t: "I'll", stress: false, at: 0.06 },
+            { t: 'get', stress: true, at: 0.2 },
+            { t: 'back', stress: true, at: 0.36 },
+            { t: 'to', stress: false, at: 0.48 },
+            { t: 'you', stress: false, at: 0.58 },
+            { t: 'la', stress: true, at: 0.72 },
+            { t: 'ter', stress: false, at: 0.88 }
+          ]
+        },
+        {
+          id: 's8', role: '巩固重来', source: '本轮最差句',
+          text: 'I should have told him.',
+          speak: 'I should have told him.',
+          syllables: [
+            { t: 'I', stress: false, at: 0.06 },
+            { t: 'should', stress: true, at: 0.22 },
+            { t: 'have', stress: false, at: 0.38 },
+            { t: 'told', stress: true, at: 0.55 },
+            { t: 'him', stress: false, at: 0.78 }
+          ]
+        }
+      ];
+
+      const PHASES = ['listen', 'see', 'shadow', 'compare'];
+      const PHASE_LABEL = { listen: '听', see: '看', shadow: '跟', compare: '评' };
+
+      const state = {
+        mode: 'VOICE',
+        index: 0,
+        phase: 'listen',
+        results: [],
+        userTaps: [],
+        recording: false,
+        recordStarted: 0,
+        playing: false,
+        compressHistory: [0.82, 0.80, 0.79, 0.78, 0.77, 0.76]
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onboundary, onend) {
+        if (!window.speechSynthesis) {
+          // fallback timeline
+          animatePlayhead(2200, onboundary, onend);
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 1;
+        const start = performance.now();
+        const est = Math.max(1400, text.split(/\s+/).length * 320 / (rate || 1));
+        state._playTimer = setInterval(() => {
+          const p = Math.min(1, (performance.now() - start) / est);
+          if (onboundary) onboundary(p);
+          if (p >= 1) {
+            clearInterval(state._playTimer);
+            state._playTimer = null;
+          }
+        }, 40);
+        u.onend = () => {
+          if (state._playTimer) clearInterval(state._playTimer);
+          onend && onend();
+        };
+        u.onerror = () => {
+          if (state._playTimer) clearInterval(state._playTimer);
+          onend && onend();
+        };
+        window.speechSynthesis.speak(u);
+      }
+      function animatePlayhead(ms, onboundary, onend) {
+        const start = performance.now();
+        const tick = () => {
+          const p = Math.min(1, (performance.now() - start) / ms);
+          onboundary && onboundary(p);
+          if (p < 1) requestAnimationFrame(tick);
+          else onend && onend();
+        };
+        requestAnimationFrame(tick);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        stopSpeak();
+        if (state._playTimer) clearInterval(state._playTimer);
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = { home: 's-home', session: 's-session', done: 's-done', diary: 's-diary' };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') renderHome();
+        if (name === 'done') renderDone();
+      }
+
+      function current() {
+        return SENTENCES[state.index];
+      }
+
+      function renderHome() {
+        $('#home-queue').innerHTML = SENTENCES.map((_, i) => {
+          const r = state.results[i];
+          const cls = r ? 'done' : i === 0 && !state.results.length ? 'now' : '';
+          return '<span class="' + cls + '">' + (i + 1) + '</span>';
+        }).join('');
+        drawCurve();
+        const last = state.compressHistory[state.compressHistory.length - 1];
+        $('#compress-metric').textContent = last.toFixed(2);
+      }
+
+      function drawCurve() {
+        const svg = $('#curve');
+        const vals = state.compressHistory;
+        const pts = vals
+          .map((v, i) => {
+            const x = 20 + (i * 260) / Math.max(1, vals.length - 1);
+            const y = 20 + (v - 0.4) / 0.5 * 60; // 0.4..0.9
+            return x + ',' + y;
+          })
+          .join(' ');
+        svg.innerHTML =
+          '<text x="20" y="14" font-size="10" fill="rgba(26,34,48,.45)">压缩比 ↓ 更好</text>' +
+          '<polyline points="20,80 280,32" fill="none" stroke="rgba(26,34,48,.12)" stroke-dasharray="4 4" />' +
+          '<polyline points="' +
+          pts +
+          '" fill="none" stroke="#1f6f6a" stroke-width="2.5" />' +
+          vals
+            .map((v, i) => {
+              const x = 20 + (i * 260) / Math.max(1, vals.length - 1);
+              const y = 20 + (v - 0.4) / 0.5 * 60;
+              return '<circle cx="' + x + '" cy="' + y + '" r="3.5" fill="#c24e3a" />';
+            })
+            .join('');
+      }
+
+      function renderBeats(el, syllables, kind) {
+        el.innerHTML = '<div class="playhead"></div>';
+        syllables.forEach((s, i) => {
+          const d = document.createElement('span');
+          d.className = 'beat ' + (s.stress ? 'stress' : 'weak') + (kind === 'user' ? ' user' : '');
+          d.style.left = s.at * 100 + '%';
+          d.dataset.i = i;
+          el.appendChild(d);
+        });
+      }
+
+      function renderWords(sent, show) {
+        const el = $('#sent-words');
+        if (!show) {
+          el.hidden = true;
+          return;
+        }
+        el.hidden = false;
+        el.innerHTML = sent.syllables
+          .map((s) => '<span class="' + (s.stress ? 's' : 'w') + '">' + s.t + '</span>')
+          .join(' ');
+      }
+
+      function setPhase(phase) {
+        state.phase = phase;
+        $('#phase-label').textContent = PHASE_LABEL[phase];
+        const idx = PHASES.indexOf(phase);
+        $('#phase-steps').innerHTML = PHASES.map((_, i) => '<i class="' + (i <= idx ? 'on' : '') + '"></i>').join('');
+        renderPhase();
+      }
+
+      function startSession() {
+        state.index = 0;
+        state.results = [];
+        state.userTaps = [];
+        show('session');
+        loadSentence();
+      }
+
+      function loadSentence() {
+        const sent = current();
+        state.userTaps = [];
+        $('#sent-progress').textContent = state.index + 1 + '/8';
+        $('#sent-source').textContent = '来源 · ' + sent.source;
+        $('#sent-role').textContent = sent.role;
+        renderBeats($('#target-track'), sent.syllables, 'target');
+        renderBeats($('#user-track'), [], 'user');
+        $('#user-track-wrap').hidden = true;
+        renderWords(sent, false);
+        setPhase('listen');
+      }
+
+      function renderPhase() {
+        const sent = current();
+        const body = $('#phase-body');
+        const footer = $('#phase-footer');
+        body.innerHTML = '';
+        footer.innerHTML = '';
+
+        if (state.phase === 'listen') {
+          $('#track-label').textContent = '原句节拍 · 不显示文字';
+          renderWords(sent, false);
+          body.innerHTML =
+            '<div class="panel teal tiny">① 听：只看节拍点动画。跟不上的地方，恰恰是感知没建立的地方。</div>';
+          footer.innerHTML =
+            '<button class="cta" type="button" id="btn-play-listen">▶ 播放原句</button>' +
+            '<button class="cta secondary" type="button" id="btn-to-see" disabled>听到了，去看文字</button>';
+          $('#btn-play-listen').onclick = () => playTarget(() => {
+            $('#btn-to-see').disabled = false;
+          });
+          $('#btn-to-see').onclick = () => setPhase('see');
+        }
+
+        if (state.phase === 'see') {
+          $('#track-label').textContent = '原句节拍 + 文字';
+          renderWords(sent, true);
+          body.innerHTML =
+            '<div class="panel tiny">② 看：● 重读 · ○ 非重读。英语的非重读音节会被压得很短——这是准确表述，我们不宣称「等时」。</div>';
+          footer.innerHTML =
+            '<button class="cta" type="button" id="btn-play-see">▶ 再听一遍对照</button>' +
+            '<button class="cta secondary" type="button" id="btn-to-shadow">去跟节奏</button>';
+          $('#btn-play-see').onclick = () => playTarget();
+          $('#btn-to-shadow').onclick = () => setPhase('shadow');
+        }
+
+        if (state.phase === 'shadow') {
+          if (state.mode === 'VOICE') renderVoiceShadow(sent, body, footer);
+          else renderSilentShadow(sent, body, footer);
+        }
+
+        if (state.phase === 'compare') {
+          renderCompare(sent, body, footer);
+        }
+      }
+
+      function playTarget(onend) {
+        const sent = current();
+        const track = $('#target-track');
+        track.classList.add('playing');
+        const head = track.querySelector('.playhead');
+        const beats = $$('.beat', track);
+        speak(
+          sent.speak,
+          sent.rate || 0.98,
+          (p) => {
+            head.style.left = p * 100 + '%';
+            beats.forEach((b, i) => {
+              const at = sent.syllables[i].at;
+              if (p >= at && p < at + 0.08) b.classList.add('hit');
+            });
+          },
+          () => {
+            track.classList.remove('playing');
+            head.style.left = '100%';
+            onend && onend();
+          },
+        );
+      }
+
+      function renderVoiceShadow(sent, body, footer) {
+        $('#track-label').textContent = '跟读时节拍点可参照（L2：跟时隐藏可在设置关闭）';
+        renderWords(sent, true);
+        body.innerHTML =
+          '<div class="panel warn tiny">③ 跟：按住说话。原型用按时长模拟对齐；正式版端侧提取重音位置。不评 /θ/、口音、绝对语速。</div>' +
+          '<button class="record-pad" type="button" id="rec-btn">按住跟读 · 松手结束</button>';
+        footer.innerHTML = '<div class="note">地铁/办公室请切静默模式——它是一等公民，不是降级。</div>';
+
+        const btn = $('#rec-btn');
+        const start = () => {
+          if (state.recording) return;
+          state.recording = true;
+          state.recordStarted = performance.now();
+          state.userTaps = [];
+          btn.classList.add('hot');
+          btn.textContent = '跟读中…松手结束';
+          // play model quietly under for guidance? handbook says shadow - play once then user. Keep silent during record.
+        };
+        const end = () => {
+          if (!state.recording) return;
+          state.recording = false;
+          const dur = performance.now() - state.recordStarted;
+          btn.classList.remove('hot');
+          btn.textContent = '按住跟读 · 松手结束';
+          // Simulate user stress pattern from hold duration stability
+          state.userTaps = synthesizeVoiceTaps(sent, dur);
+          setPhase('compare');
+        };
+        btn.onmousedown = start;
+        btn.onmouseup = end;
+        btn.onmouseleave = end;
+        btn.ontouchstart = (e) => { e.preventDefault(); start(); };
+        btn.ontouchend = (e) => { e.preventDefault(); end(); };
+      }
+
+      function synthesizeVoiceTaps(sent, dur) {
+        // Prototype heuristic: map expected stress times with small jitter based on duration
+        const quality = Math.min(1, Math.max(0.35, 1800 / Math.max(900, dur)));
+        return sent.syllables
+          .filter((s) => s.stress)
+          .map((s) => {
+            const jitter = (Math.random() - 0.5) * (0.18 * (1.2 - quality));
+            return Math.min(0.98, Math.max(0.02, s.at + jitter));
+          });
+      }
+
+      function renderSilentShadow(sent, body, footer) {
+        $('#track-label').textContent = '静默模式 · 听到重读就点击';
+        renderWords(sent, false);
+        body.innerHTML =
+          '<div class="panel teal tiny">③ 敲：重读点一下，非重读不点。训练的是感知，从听力角度看并不比出声差多少。</div>' +
+          '<button class="tap-pad" type="button" id="tap-btn">先点「开始播放」<br/>播放中点这里打节拍</button>';
+        footer.innerHTML =
+          '<button class="cta" type="button" id="silent-start">▶ 开始播放并敲击</button>' +
+          '<button class="cta secondary" type="button" id="silent-finish" disabled>完成敲击，去对照</button>';
+
+        state.userTaps = [];
+        const tapBtn = $('#tap-btn');
+        let accepting = false;
+        let t0 = 0;
+        let est = 2200;
+
+        $('#silent-start').onclick = () => {
+          state.userTaps = [];
+          accepting = true;
+          tapBtn.classList.add('live');
+          tapBtn.innerHTML = '重读时点这里';
+          $('#silent-finish').disabled = true;
+          t0 = performance.now();
+          const track = $('#target-track');
+          track.classList.add('playing');
+          const head = track.querySelector('.playhead');
+          speak(
+            sent.speak,
+            sent.rate || 0.98,
+            (p) => {
+              head.style.left = p * 100 + '%';
+            },
+            () => {
+              accepting = false;
+              tapBtn.classList.remove('live');
+              tapBtn.innerHTML = '敲击完成 · ' + state.userTaps.length + ' 次';
+              track.classList.remove('playing');
+              $('#silent-finish').disabled = false;
+            },
+          );
+          est = Math.max(1400, sent.speak.split(/\s+/).length * 320 / (sent.rate || 1));
+        };
+
+        tapBtn.onclick = () => {
+          if (!accepting) return;
+          const p = Math.min(0.98, (performance.now() - t0) / est);
+          state.userTaps.push(p);
+          tapBtn.innerHTML = '已点 ' + state.userTaps.length + ' · 继续';
+        };
+
+        $('#silent-finish').onclick = () => setPhase('compare');
+      }
+
+      function scoreAlignment(sent, taps) {
+        const targets = sent.syllables.filter((s) => s.stress).map((s) => s.at);
+        if (!taps.length) {
+          return { total: 0.35, stress: 0.2, ratio: 0.5, flow: 0.6, tier: 'bad' };
+        }
+        // stress match with ±120ms ~ ±0.06 on normalized axis
+        let matched = 0;
+        const used = new Set();
+        targets.forEach((t) => {
+          let best = 99;
+          let bestI = -1;
+          taps.forEach((u, i) => {
+            if (used.has(i)) return;
+            const d = Math.abs(u - t);
+            if (d < best) {
+              best = d;
+              bestI = i;
+            }
+          });
+          if (best <= 0.08 && bestI >= 0) {
+            matched += 1;
+            used.add(bestI);
+          }
+        });
+        const stress = matched / targets.length;
+        // duration ratio similarity prototype: fewer taps than stresses => under-compression awareness
+        const ratio = 1 - Math.min(1, Math.abs(taps.length - targets.length) / Math.max(1, targets.length)) * 0.7;
+        const flow = state.mode === 'SILENT' ? 0.85 : Math.min(1, 0.55 + stress * 0.45);
+        const total =
+          state.mode === 'SILENT'
+            ? stress
+            : 0.45 * stress + 0.35 * ratio + 0.2 * flow;
+        const tier = total >= 0.75 ? 'good' : total >= 0.55 ? 'mid' : 'bad';
+        return { total, stress, ratio, flow, tier };
+      }
+
+      function renderCompare(sent, body, footer) {
+        $('#track-label').textContent = '双轨节拍对照';
+        renderWords(sent, true);
+        $('#user-track-wrap').hidden = false;
+
+        // map taps to display beats
+        const userSyll = state.userTaps.map((at, i) => ({
+          t: '•',
+          stress: true,
+          at
+        }));
+        renderBeats($('#user-track'), userSyll, 'user');
+
+        const score = scoreAlignment(sent, state.userTaps);
+        state._lastScore = score;
+
+        const tierText = {
+          good: '节奏对上了',
+          mid: '大致跟上，重音偏了',
+          bad: '再听一遍'
+        };
+        const tip =
+          score.tier === 'bad'
+            ? '非重读可能给了太长时间——试试把虚词压短。'
+            : score.tier === 'mid'
+              ? '重音位置偏了约一个音节，再对照原句点位。'
+              : '对齐不错。记住：我们看的是节奏，不是发音像不像。';
+
+        // find lag hint
+        let lag = '';
+        const targets = sent.syllables.filter((s) => s.stress);
+        if (state.userTaps[1] != null && targets[1]) {
+          const diff = state.userTaps[1] - targets[1].at;
+          if (Math.abs(diff) > 0.05) {
+            lag = diff > 0 ? '↑ 这里慢了约 ' + (diff * 2.5).toFixed(1) + 's（示意）' : '↑ 这里抢拍了';
+          }
+        }
+
+        body.innerHTML =
+          '<div class="tier ' +
+          score.tier +
+          '"><span class="dot"></span><div><strong>' +
+          tierText[score.tier] +
+          '</strong><div class="tiny muted">对齐度可展开：' +
+          Math.round(score.total * 100) +
+          '% · 重音匹配 ' +
+          Math.round(score.stress * 100) +
+          '%</div></div></div>' +
+          (lag ? '<div class="panel warn tiny">' + lag + '</div>' : '') +
+          '<div class="panel tiny">' +
+          tip +
+          '</div>' +
+          '<div class="note">不计入：音素准确度、元音质量、语调、绝对语速、口音。</div>';
+
+        footer.innerHTML =
+          '<button class="cta" type="button" id="btn-next-sent">下一句</button>' +
+          (score.tier === 'bad'
+            ? '<button class="cta secondary" type="button" id="btn-retry">再跟一遍</button>'
+            : '');
+
+        $('#btn-next-sent').onclick = () => {
+          state.results[state.index] = score;
+          // update s8 to worst of 3-6 if finishing s7
+          if (state.index === 6) {
+            let worstI = 2;
+            let worst = 1;
+            for (let i = 2; i <= 5; i++) {
+              if (state.results[i] && state.results[i].total < worst) {
+                worst = state.results[i].total;
+                worstI = i;
+              }
+            }
+            SENTENCES[7] = { ...SENTENCES[worstI], id: 's8', role: '巩固重来', source: '本轮最差句' };
+          }
+          if (state.index >= 7) {
+            finishDay();
+            return;
+          }
+          state.index += 1;
+          loadSentence();
+        };
+        const retry = $('#btn-retry');
+        if (retry) retry.onclick = () => {
+          state.userTaps = [];
+          setPhase('shadow');
+        };
+      }
+
+      function finishDay() {
+        const avg =
+          state.results.reduce((s, r) => s + (r ? r.total : 0), 0) /
+          Math.max(1, state.results.length);
+        // map alignment to compression estimate
+        const compress = Math.max(0.48, 0.86 - avg * 0.28);
+        state.compressHistory.push(Number(compress.toFixed(2)));
+        if (state.compressHistory.length > 8) state.compressHistory.shift();
+        show('done');
+      }
+
+      function renderDone() {
+        const last = state.compressHistory[state.compressHistory.length - 1];
+        $('#done-compress').textContent = last.toFixed(2);
+        $('#done-tiers').innerHTML = state.results
+          .map((r, i) => {
+            if (!r) return '';
+            const label = r.tier === 'good' ? '🟢 对上了' : r.tier === 'mid' ? '🟡 重音偏了' : '🔴 再听';
+            return (
+              '<div class="panel"><div class="row between"><strong>句 ' +
+              (i + 1) +
+              '</strong><span>' +
+              label +
+              '</span></div><div class="tiny muted">' +
+              SENTENCES[i].text +
+              '</div></div>'
+            );
+          })
+          .join('');
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#start-btn').onclick = startSession;
+      $('#diary-btn').onclick = () => show('diary');
+      $('#exit-session').onclick = () => {
+        if (confirm('今日未完成 8 句将不记打卡。确定离开？')) show('home');
+      };
+      $('#mode-voice').onclick = () => {
+        state.mode = 'VOICE';
+        $('#mode-voice').classList.add('on');
+        $('#mode-silent').classList.remove('on');
+      };
+      $('#mode-silent').onclick = () => {
+        state.mode = 'SILENT';
+        $('#mode-silent').classList.add('on');
+        $('#mode-voice').classList.remove('on');
+      };
+
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
