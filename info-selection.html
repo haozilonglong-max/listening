@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>信息取舍 · 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a1f1c;
+      --card: #f6f7f4;
+      --line: rgba(26, 31, 28, 0.12);
+      --keep: #1f6b52;
+      --keep-deep: #134536;
+      --drop: #8a6d4b;
+      --drop-soft: #efe4d4;
+      --need: #1f6b52;
+      --useful: #3d7a9a;
+      --junk: #9a9a92;
+      --warn: #b07030;
+      --bad: #a84d3d;
+      --sand: #e5ddcf;
+      --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-display: 'Literata', Georgia, serif;
+      --shadow: 0 18px 46px rgba(26, 31, 28, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background:
+        radial-gradient(980px 440px at 0% -8%, #d3e0d8 0%, transparent 55%),
+        radial-gradient(820px 400px at 100% 0%, #e6d9c4 0%, transparent 48%),
+        linear-gradient(165deg, #ebe7df 0%, #d9e3dc 50%, #f1ebe3 100%);
+      min-height: 100vh;
+    }
+    button { font: inherit; border: 0; cursor: pointer; }
+    .shell { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px 36px; gap: 12px; }
+    .caption { text-align: center; max-width: 480px; }
+    .caption h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 650; }
+    .caption p { margin: 0; color: rgba(26,31,28,.68); line-height: 1.5; }
+    .hint {
+      width: min(400px, 100%); text-align: center; font-size: 13px; color: rgba(26,31,28,.62);
+      background: rgba(246,247,244,.72); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    }
+    .phone {
+      width: min(400px, 100%); height: min(860px, calc(100vh - 150px)); min-height: 640px;
+      background: linear-gradient(180deg, #f4f5f1, #e7e8e1); border-radius: 34px;
+      box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; position: relative;
+    }
+    .status { display: flex; justify-content: space-between; padding: 14px 22px 4px; font-size: 12px; font-weight: 600; color: rgba(26,31,28,.48); }
+    .screen { display: none; flex: 1; overflow: auto; padding: 8px 18px 20px; flex-direction: column; gap: 12px; animation: up .28s ease; }
+    .screen.on { display: flex; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .brand { font-family: var(--font-display); font-size: 1.5rem; font-weight: 650; }
+    .muted { color: rgba(26,31,28,.62); }
+    .tiny { font-size: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .between { justify-content: space-between; }
+    .wrap { flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; gap: 8px; }
+    .icon-btn { min-width: 36px; min-height: 36px; border-radius: 11px; background: rgba(26,31,28,.06); font-weight: 600; }
+    .linkish { background: transparent; color: rgba(26,31,28,.55); padding: 6px; }
+    .cta {
+      width: 100%; min-height: 48px; border-radius: 14px; background: var(--keep); color: #f3faf6;
+      font-weight: 700; padding: 13px 16px;
+    }
+    .cta.secondary { background: transparent; color: var(--keep-deep); border: 1px solid rgba(31,107,82,.28); }
+    .cta.drop { background: var(--drop); color: #fffaf2; }
+    .cta:disabled { opacity: .45; cursor: not-allowed; }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .panel.dark { background: linear-gradient(150deg, #134536, #1f6b52); color: #f3faf6; border: 0; }
+    .panel.warn { background: #f3e8d0; border-color: rgba(176,112,48,.28); }
+    .panel.keep { background: #e4f0ea; border-color: rgba(31,107,82,.22); }
+    .panel.drop { background: var(--drop-soft); border-color: rgba(138,109,75,.25); }
+    .chip { display: inline-flex; padding: 5px 10px; border-radius: 999px; background: var(--sand); font-size: 12px; font-weight: 700; color: #5c4528; }
+    .chip.on { background: var(--keep); color: #fff; }
+    .chip.ghost { background: rgba(26,31,28,.06); color: var(--ink); }
+    .gate { padding: 10px 12px; border-radius: 12px; background: #e4f0ea; border: 1px solid rgba(31,107,82,.25); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .gate.warn { background: #f3e8d0; border-color: rgba(176,112,48,.28); }
+    .metric { font-family: var(--font-display); font-size: 1.9rem; font-weight: 650; color: var(--keep-deep); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+    .stat strong { display: block; font-family: var(--font-display); font-size: 1.35rem; margin-top: 4px; }
+    .note { font-size: 11px; color: rgba(26,31,28,.5); line-height: 1.45; }
+    .footer { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+    .nav { display: none; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--line); padding: 10px 12px 16px; background: rgba(246,247,244,.78); }
+    .nav.show { display: grid; }
+    .nav span { text-align: center; font-size: 12px; color: rgba(26,31,28,.4); padding: 6px; }
+    .nav span.on { color: var(--keep-deep); font-weight: 700; }
+    .task-card {
+      background: linear-gradient(155deg, #1a2a24, #1f6b52); color: #f3faf6; border-radius: 18px; padding: 18px;
+      box-shadow: var(--shadow); animation: pulseCard .9s ease infinite alternate;
+    }
+    @keyframes pulseCard { from { transform: scale(1); } to { transform: scale(1.01); } }
+    .task-card h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 1.35rem; font-weight: 650; }
+    .task-card ul { margin: 0; padding-left: 18px; line-height: 1.65; }
+    .wave {
+      height: 72px; border-radius: 14px; display: grid; place-items: center; position: relative; overflow: hidden;
+      background: linear-gradient(180deg, rgba(31,107,82,.12), rgba(31,107,82,.03)),
+        repeating-linear-gradient(90deg, transparent 0 8px, rgba(31,107,82,.14) 8px 10px);
+    }
+    .wave.live::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(176,112,48,.22), transparent);
+      animation: sweep 1.2s linear infinite;
+    }
+    @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+    .progress {
+      height: 6px; border-radius: 999px; background: rgba(26,31,28,.08); overflow: hidden;
+    }
+    .progress > i { display: block; height: 100%; width: 0; background: var(--keep); transition: width .2s linear; }
+    .notes {
+      min-height: 110px; border-radius: 14px; border: 1px solid var(--line); background: #fff;
+      padding: 10px 12px; font-size: 14px; line-height: 1.5;
+    }
+    .notes:empty::before { content: attr(data-ph); color: rgba(26,31,28,.35); }
+    .pool { display: flex; flex-wrap: wrap; gap: 8px; min-height: 96px; }
+    .unit {
+      padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+      font-size: 12px; font-weight: 600; opacity: 0; transform: translateY(6px);
+      animation: cardIn .28s ease forwards; max-width: 100%;
+    }
+    .unit.show { opacity: 1; }
+    .unit.picked { background: var(--keep); color: #fff; border-color: var(--keep); }
+    .unit.locked { pointer-events: none; opacity: .45; }
+    @keyframes cardIn { to { opacity: 1; transform: none; } }
+    .bar {
+      height: 10px; border-radius: 999px; background: rgba(26,31,28,.08); overflow: hidden; margin-top: 6px;
+    }
+    .bar > i { display: block; height: 100%; border-radius: 999px; }
+    .bar.keep > i { background: var(--keep); }
+    .bar.drop > i { background: var(--drop); }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; font-weight: 700; }
+    .legend span::before {
+      content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px;
+    }
+    .legend .need::before { background: var(--need); }
+    .legend .useful::before { background: var(--useful); }
+    .legend .junk::before { background: var(--junk); }
+    .line-item {
+      padding: 8px 10px; border-radius: 10px; margin: 4px 0; font-size: 13px; line-height: 1.45;
+      border-left: 4px solid transparent;
+    }
+    .line-item.required { background: rgba(31,107,82,.1); border-left-color: var(--need); }
+    .line-item.useful { background: rgba(61,122,154,.1); border-left-color: var(--useful); }
+    .line-item.disposable { background: rgba(154,154,146,.12); border-left-color: var(--junk); color: rgba(26,31,28,.62); }
+    .line-item.hit { outline: 2px solid rgba(31,107,82,.35); }
+    .line-item.over { outline: 2px solid rgba(168,77,61,.35); }
+    .signal {
+      display: inline-flex; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      margin: 2px; background: rgba(26,31,28,.06);
+    }
+    .signal.lit { background: rgba(31,107,82,.14); color: var(--keep-deep); }
+    .signal.empty { opacity: .45; }
+    .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .mode-toggle button {
+      padding: 10px; border-radius: 12px; background: rgba(26,31,28,.05); font-weight: 700; font-size: 12px;
+    }
+    .mode-toggle button.on { background: var(--keep); color: #fff; }
+    textarea {
+      width: 100%; min-height: 100px; border-radius: 12px; border: 1px solid var(--line);
+      padding: 10px 12px; font: inherit; resize: vertical; background: #fff;
+    }
+    @media (max-width: 520px) {
+      .shell { padding: 0; }
+      .caption, .hint { display: none; }
+      .phone { width: 100%; height: 100vh; min-height: 100vh; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="caption">
+      <h1>信息取舍</h1>
+      <p>第六个技巧模块 · 漏记和多记同样扣分 · 真实笔记的核心是实时丢弃</p>
+    </div>
+    <div class="hint">双击打开即可。任务卡只看一次；播放不可暂停回放。双轴：完整度 + 克制度。</div>
+
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+
+      <section class="screen on" id="s-home">
+        <div>
+          <div class="brand">信息取舍</div>
+          <div class="muted tiny">技巧线 · 第 4 周 · 选择性注意与实时笔记</div>
+        </div>
+        <div class="gate" id="gate">
+          <span>解码门槛 ≥60% · 当前 64%</span>
+          <button class="linkish" type="button" id="toggle-gate" style="padding:0">模拟未达标</button>
+        </div>
+        <div class="panel dark">
+          <div class="tiny" style="opacity:.75">专属主指标</div>
+          <div class="metric" style="color:#f3faf6;margin:6px 0">克制度</div>
+          <p style="margin:0;opacity:.9;font-size:13px;line-height:1.45">
+            市面听写奖励「记全」——方向是反的。完整度是约束，克制度才是目标。
+          </p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">克制度</span><strong>42%</strong><div class="note">主指标 · 应提升</div></div>
+          <div class="stat"><span class="tiny muted">完整度</span><strong>85%</strong><div class="note">约束 · 保持 &gt;60%</div></div>
+        </div>
+        <div class="panel warn tiny" id="gate-msg">
+          负荷最重的模块，每周 2–3 次即可。自我修正前半（Thursday→Friday）是最高价值训练点。
+        </div>
+        <div class="mode-toggle" id="mode-toggle">
+          <button type="button" class="on" data-mode="tap">点选模式 · 移动默认</button>
+          <button type="button" data-mode="free">自由输入 · 桌面</button>
+        </div>
+        <div class="panel keep tiny">打卡：完整度 ≥60% 且至少丢掉 1 条可丢弃信息。什么都不记不算（克制度不计分）。</div>
+        <button class="cta drop" type="button" id="start-btn">开始今日取舍 · 1 段</button>
+      </section>
+
+      <section class="screen" id="s-task">
+        <div class="topbar">
+          <span class="tiny muted">阶段 0</span>
+          <strong>任务卡</strong>
+          <span class="tiny muted" id="task-timer">10s</span>
+        </div>
+        <div class="panel warn tiny">只给一次，听的时候不能回看——真实场景也不会一边听一边翻清单。</div>
+        <div class="task-card" id="task-card">
+          <h2>你要替同事记下三件事</h2>
+          <ul id="task-list"></ul>
+        </div>
+        <div class="note">记住目的。没有目的，就没有取舍，只有「全记」。</div>
+        <div class="footer">
+          <button class="cta" type="button" id="task-ready">记住了 · 开始听记</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-listen">
+        <div class="topbar">
+          <button class="icon-btn" type="button" data-home>←</button>
+          <strong>边听边记</strong>
+          <span class="tiny muted" id="mode-label">点选</span>
+        </div>
+        <div class="panel warn tiny">不可暂停 · 不可回放 · 无字幕 · 任务卡已隐藏</div>
+        <div class="wave" id="wave"><span class="muted" id="wave-t">准备播放</span></div>
+        <div class="row between tiny"><span class="muted" id="time-label">0:00 / 0:00</span><span class="muted">实时压力</span></div>
+        <div class="progress"><i id="prog"></i></div>
+
+        <div id="tap-ui">
+          <div class="tiny muted">信息卡片流出 · 点即记下 · 不点 = 丢弃</div>
+          <div class="pool" id="pool"></div>
+          <div class="panel">
+            <div class="tiny muted">你的记录</div>
+            <div class="notes" id="tap-notes" data-ph="还没点任何卡片…"></div>
+          </div>
+        </div>
+
+        <div id="free-ui" style="display:none">
+          <div class="tiny muted">自由格式：缩写 / 符号 / 中英混记都可以。无拼写检查。</div>
+          <textarea id="free-notes" placeholder="Thu 3pm → …&#10;bring: …&#10;owner: …" disabled></textarea>
+        </div>
+
+        <div class="footer">
+          <button class="cta secondary" type="button" id="force-end" disabled>音频结束后评分</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-score">
+        <div class="topbar">
+          <span class="tiny muted">双轴评分</span>
+          <strong>两个数都要高</strong>
+          <span class="tiny muted">不给总分</span>
+        </div>
+        <div class="panel">
+          <div class="row between"><span>完整度</span><strong id="sc-comp">—</strong></div>
+          <div class="bar keep"><i id="bar-comp"></i></div>
+          <div class="note" style="margin-top:6px" id="sc-comp-note"></div>
+        </div>
+        <div class="panel">
+          <div class="row between"><span>克制度 ↑重点</span><strong id="sc-rest">—</strong></div>
+          <div class="bar drop"><i id="bar-rest"></i></div>
+          <div class="note" style="margin-top:6px" id="sc-rest-note"></div>
+        </div>
+        <div class="panel warn tiny" id="sc-gate" style="display:none">
+          完整度 &lt; 60% → 克制度不计分，且不进能力画像。防刷：什么都不记不是满分。
+        </div>
+        <div class="panel keep tiny" id="sc-check">打卡：—</div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-overlay">看信息价值对照</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-overlay">
+        <div class="topbar">
+          <button class="icon-btn" type="button" id="back-score">←</button>
+          <strong>信息价值对照</strong>
+          <span class="tiny muted">教学发生处</span>
+        </div>
+        <div class="legend">
+          <span class="need">必需</span>
+          <span class="useful">有用</span>
+          <span class="junk">可丢弃</span>
+        </div>
+        <div class="panel" id="overlay-lines" style="padding:10px"></div>
+        <div class="panel drop tiny" id="overlay-summary"></div>
+        <div class="footer">
+          <button class="cta" type="button" id="to-signals">停笔信号表</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-signals">
+        <div class="topbar">
+          <span class="tiny muted">触发信号</span>
+          <strong>什么时候可以停笔</strong>
+          <span class="tiny muted">镜像预测引擎</span>
+        </div>
+        <div class="panel keep tiny">预测引擎教「听到这个要注意」；本模块教「听到这个可以不听」。</div>
+        <div class="stack" id="signal-list"></div>
+        <div class="panel">
+          <div class="tiny muted">你的停笔信号表</div>
+          <div style="margin-top:8px" id="signal-bank"></div>
+        </div>
+        <div class="footer">
+          <button class="cta" type="button" id="finish-btn">完成本次训练</button>
+        </div>
+      </section>
+
+      <section class="screen" id="s-done">
+        <div class="brand" style="text-align:center;margin-top:4px" id="done-title">原来这些都可以不记</div>
+        <div class="panel dark" style="text-align:center">
+          <div class="tiny" style="opacity:.75">克制度</div>
+          <div class="metric" style="color:#f3faf6;margin:8px 0" id="done-rest">—</div>
+          <p style="margin:0;opacity:.9;font-size:14px;line-height:1.45" id="done-msg"></p>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><span class="tiny muted">完整度</span><strong id="done-comp">—</strong></div>
+          <div class="stat"><span class="tiny muted">自我修正</span><strong id="done-repair" style="font-size:1.05rem">—</strong></div>
+        </div>
+        <div class="panel keep tiny">迁移：无任务卡自由笔记的信噪比。完整度与克制度同步暴涨 → 先怀疑测量放水。</div>
+        <div class="footer">
+          <button class="cta" type="button" data-home>回到首页</button>
+        </div>
+      </section>
+
+      <nav class="nav show" id="nav">
+        <span class="on">今日</span>
+        <span>信号</span>
+        <span>我的</span>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Workplace voicemail-style clip with 4+ redundancy types + self-repair
+      const CLIP = {
+        id: 'clp_meet',
+        audio:
+          "Hey, sorry to bug you, I know you're slammed. I don't know if this is even relevant but — the Thursday meeting got pushed to Friday — no wait, Friday 10am. And they want the Q2 deck printed, like physical copies, which is insane in 2026 but whatever. Priya's picking it up from there. Anyway, no rush.",
+        durationSec: 28, // demo length via speech timing approx
+        task: {
+          title: '你要替同事记下三件事',
+          items: ['会议改到什么时候', '需要带什么材料', '谁负责跟进']
+        },
+        units: [
+          { id: 'u1', text: "Hey, sorry to bug you, I know you're slammed —", tier: 'disposable', type: '寒暄与开场', surface: '我知道你很忙' },
+          { id: 'u2', text: "I don't know if this is even relevant but", tier: 'disposable', type: '免责铺垫', surface: '不知道相不相关' },
+          { id: 'u3', text: 'the Thursday meeting got pushed', tier: 'disposable', type: '自我修正前半', surface: '周四会议（已作废）', repairTrap: true },
+          { id: 'u4', text: 'to Friday 10am', tier: 'required', type: '必需·时间', surface: '会议改到周五 10am', taskKey: 'time', keywords: ['friday', '10', '周五', '星期五', '10am', '十点'] },
+          { id: 'u5', text: 'or was it 10:30, no, 10am', tier: 'disposable', type: '自我修正/重复', surface: '10:30？不，10am' },
+          { id: 'u6', text: 'and they want the Q2 deck printed', tier: 'required', type: '必需·材料', surface: '带 Q2 deck / 打印', taskKey: 'material', keywords: ['q2', 'deck', '材料', '打印', 'print'] },
+          { id: 'u7', text: 'like physical copies, which is insane in 2026 but whatever', tier: 'disposable', type: '举例细节+评价', surface: '印纸质版很离谱' },
+          { id: 'u8', text: "Priya's picking it up from there", tier: 'required', type: '必需·负责人', surface: 'Priya 去取 / 跟进', taskKey: 'owner', keywords: ['priya', 'picking', '跟进', '负责'] },
+          { id: 'u9', text: 'Anyway, no rush.', tier: 'disposable', type: '礼貌收尾', surface: '不着急' },
+          { id: 'u10', text: 'useful: print physical if asked', tier: 'useful', type: '有用补充', surface: '若被追问：要纸质', hiddenInPool: true, keywords: ['纸质', 'physical', 'copies'] }
+        ],
+        // Cards that stream in tap mode (order = reveal order during audio)
+        poolOrder: ['u1', 'u2', 'u3', 'u4', 'u6', 'u7', 'u8', 'u9'],
+        signals: [
+          { id: 'disclaimer', cue: "I don't know if…", action: '接下来几秒可以放空', hit: false },
+          { id: 'example', cue: 'like / for instance', action: '例子细节不用记，记它支撑的观点', hit: false },
+          { id: 'repair', cue: 'no wait / sorry / actually', action: '前面那条作废，改记后面的', hit: false },
+          { id: 'eval', cue: 'which is / honestly', action: '这是态度，不是信息', hit: false },
+          { id: 'closing', cue: 'anyway / no rush', action: '结束了，可以停笔', hit: false }
+        ]
+      };
+
+      const SIGNAL_BANK = [
+        { id: 'disclaimer', surface: '免责铺垫开头', lit: false },
+        { id: 'example', surface: '举例信号', lit: false },
+        { id: 'rephrase', surface: '改述信号', lit: false },
+        { id: 'repair', surface: '自我修正', lit: false },
+        { id: 'eval', surface: '评价插入', lit: false },
+        { id: 'closing', surface: '收尾客套', lit: false }
+      ];
+
+      const state = {
+        decodeOk: true,
+        mode: 'tap', // tap | free
+        picked: new Set(),
+        freeText: '',
+        playing: false,
+        finishedAudio: false,
+        scores: null,
+        taskTimer: null,
+        streamTimers: [],
+        speakTimer: null
+      };
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+
+      function stopSpeak() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        clearTimeout(state.speakTimer);
+        state.streamTimers.forEach(clearTimeout);
+        state.streamTimers = [];
+      }
+      function pickVoice() {
+        const vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        return (
+          vs.find((v) => /en-US|en-GB/i.test(v.lang) && /Google|Samantha|Jenny|Aria/i.test(v.name)) ||
+          vs.find((v) => /^en/i.test(v.lang)) ||
+          null
+        );
+      }
+      function speak(text, rate, onend) {
+        if (!window.speechSynthesis) {
+          state.speakTimer = setTimeout(() => onend && onend(), 8000);
+          return;
+        }
+        stopSpeak();
+        const u = new SpeechSynthesisUtterance(text);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.lang = (v && v.lang) || 'en-US';
+        u.rate = rate || 1.0;
+        u.onend = () => onend && onend();
+        u.onerror = () => onend && onend();
+        window.speechSynthesis.speak(u);
+      }
+      if (window.speechSynthesis) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      function show(name) {
+        if (name !== 'listen') stopSpeak();
+        clearInterval(state.taskTimer);
+        $$('.screen').forEach((el) => el.classList.remove('on'));
+        const map = {
+          home: 's-home',
+          task: 's-task',
+          listen: 's-listen',
+          score: 's-score',
+          overlay: 's-overlay',
+          signals: 's-signals',
+          done: 's-done'
+        };
+        $('#' + map[name]).classList.add('on');
+        $('#nav').classList.toggle('show', name === 'home');
+        if (name === 'home') updateGate();
+        if (name === 'score') renderScore();
+        if (name === 'overlay') renderOverlay();
+        if (name === 'signals') renderSignals();
+        if (name === 'done') renderDone();
+      }
+
+      function updateGate() {
+        const g = $('#gate');
+        if (state.decodeOk) {
+          g.className = 'gate';
+          g.querySelector('span').textContent = '解码门槛 ≥60% · 当前 64% · 可进训练队列';
+          $('#gate-msg').textContent =
+            '负荷最重的模块（记录挤占资源）。每周 2–3 次；音频从 60 秒起步。自我修正前半是最高价值点。';
+          $('#start-btn').textContent = '开始今日取舍 · 1 段';
+        } else {
+          g.className = 'gate warn';
+          g.querySelector('span').textContent = '解码准确率 52% · 未达门槛（需 ≥60%）';
+          $('#gate-msg').textContent = '体验档仍可试。本模块门槛是技巧线最高——解码必须已较自动化。';
+          $('#start-btn').textContent = '体验档 · 仍可试做';
+        }
+      }
+
+      function unitById(id) {
+        return CLIP.units.find((u) => u.id === id);
+      }
+
+      function startSession() {
+        state.picked = new Set();
+        state.freeText = '';
+        state.playing = false;
+        state.finishedAudio = false;
+        state.scores = null;
+        $('#task-list').innerHTML = CLIP.task.items.map((t) => '<li>' + t + '</li>').join('');
+        show('task');
+        let left = 10;
+        $('#task-timer').textContent = left + 's';
+        state.taskTimer = setInterval(() => {
+          left -= 1;
+          $('#task-timer').textContent = left + 's';
+          if (left <= 0) {
+            clearInterval(state.taskTimer);
+            beginListen();
+          }
+        }, 1000);
+      }
+
+      function beginListen() {
+        clearInterval(state.taskTimer);
+        show('listen');
+        $('#mode-label').textContent = state.mode === 'tap' ? '点选模式' : '自由输入';
+        $('#tap-ui').style.display = state.mode === 'tap' ? 'block' : 'none';
+        $('#free-ui').style.display = state.mode === 'free' ? 'block' : 'none';
+        $('#pool').innerHTML = '';
+        $('#tap-notes').textContent = '';
+        $('#free-notes').value = '';
+        $('#free-notes').disabled = true;
+        $('#force-end').disabled = true;
+        $('#force-end').textContent = '播放中不可结束';
+        $('#wave').className = 'wave live';
+        $('#wave-t').textContent = '播放中…不可暂停';
+        $('#prog').style.width = '0%';
+        state.playing = true;
+
+        // Stream cards for tap mode
+        if (state.mode === 'tap') {
+          CLIP.poolOrder.forEach((id, i) => {
+            const t = setTimeout(() => revealCard(id), 900 + i * 1600);
+            state.streamTimers.push(t);
+          });
+        } else {
+          $('#free-notes').disabled = false;
+          $('#free-notes').focus();
+        }
+
+        const start = Date.now();
+        const dur = 12000; // demo ~12s speech
+        const tick = setInterval(() => {
+          const p = Math.min(1, (Date.now() - start) / dur);
+          $('#prog').style.width = p * 100 + '%';
+          const sec = Math.floor((p * dur) / 1000);
+          $('#time-label').textContent =
+            '0:' + String(sec).padStart(2, '0') + ' / 0:' + String(Math.floor(dur / 1000)).padStart(2, '0');
+          if (p >= 1) clearInterval(tick);
+        }, 200);
+        state.streamTimers.push(tick);
+
+        speak(CLIP.audio, 1.02, () => {
+          state.playing = false;
+          state.finishedAudio = true;
+          $('#wave').className = 'wave';
+          $('#wave-t').textContent = '播放结束 · 不可回放';
+          $('#force-end').disabled = false;
+          $('#force-end').textContent = '去双轴评分';
+          $('#free-notes').disabled = true;
+          // lock unpicked cards
+          $$('#pool .unit').forEach((el) => {
+            if (!el.classList.contains('picked')) el.classList.add('locked');
+          });
+        });
+      }
+
+      function revealCard(id) {
+        if (!state.playing && !state.finishedAudio) return;
+        const u = unitById(id);
+        if (!u) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'unit';
+        btn.textContent = u.surface;
+        btn.dataset.id = id;
+        btn.onclick = () => {
+          if (!state.playing && state.finishedAudio) return;
+          if (btn.classList.contains('picked')) {
+            btn.classList.remove('picked');
+            state.picked.delete(id);
+          } else {
+            btn.classList.add('picked');
+            state.picked.add(id);
+          }
+          renderTapNotes();
+        };
+        $('#pool').appendChild(btn);
+        requestAnimationFrame(() => btn.classList.add('show'));
+      }
+
+      function renderTapNotes() {
+        const lines = Array.from(state.picked).map((id) => {
+          const u = unitById(id);
+          return '· ' + u.surface;
+        });
+        $('#tap-notes').textContent = lines.join('\n');
+      }
+
+      function matchFreeText() {
+        const raw = $('#free-notes').value || '';
+        state.freeText = raw;
+        const parts = raw
+          .split(/[\n;，,→\-|]+/)
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
+        const matched = new Set();
+        const unmatched = [];
+        parts.forEach((p) => {
+          let hit = null;
+          CLIP.units.forEach((u) => {
+            if (matched.has(u.id)) return;
+            const keys = u.keywords || [];
+            const surf = (u.surface || '').toLowerCase();
+            if (keys.some((k) => p.includes(k)) || (surf && p.includes(surf.slice(0, 4)))) {
+              hit = u.id;
+            }
+            // special: thursday alone without friday = repair trap
+            if (!hit && /thursday|周四/.test(p) && !/friday|周五|星期五/.test(p) && u.id === 'u3') {
+              hit = 'u3';
+            }
+          });
+          if (hit) matched.add(hit);
+          else unmatched.push(p);
+        });
+        return { matched, unmatched, parts };
+      }
+
+      function computeScores() {
+        let matchedIds = new Set();
+        let denomExtras = 0;
+
+        if (state.mode === 'tap') {
+          matchedIds = new Set(state.picked);
+          denomExtras = 0;
+        } else {
+          const m = matchFreeText();
+          matchedIds = m.matched;
+          denomExtras = m.unmatched.length;
+          // duplicates already handled by Set; each unmatched counts
+        }
+
+        const required = CLIP.units.filter((u) => u.tier === 'required');
+        const useful = CLIP.units.filter((u) => u.tier === 'useful');
+        const disposable = CLIP.units.filter((u) => u.tier === 'disposable');
+
+        let compNum = 0;
+        let compDen = 0;
+        required.forEach((u) => {
+          compDen += 1;
+          if (matchedIds.has(u.id)) compNum += 1;
+        });
+        useful.forEach((u) => {
+          compDen += 0.5;
+          if (matchedIds.has(u.id)) compNum += 0.5;
+        });
+        const completeness = compDen ? compNum / compDen : 0;
+
+        const keptGood = CLIP.units.filter(
+          (u) => (u.tier === 'required' || u.tier === 'useful') && matchedIds.has(u.id),
+        ).length;
+        const keptAll =
+          Array.from(matchedIds).length + (state.mode === 'free' ? denomExtras : 0);
+        // In tap mode, picked disposable count in denom
+        let restraint = keptAll ? keptGood / keptAll : 0;
+        const gateFail = completeness < 0.6;
+        if (gateFail) restraint = null; // not scored
+
+        const junkPicked = disposable.filter((u) => matchedIds.has(u.id)).length;
+        const repairWrong = matchedIds.has('u3') && !matchedIds.has('u4');
+        const repairOk = matchedIds.has('u4') && !matchedIds.has('u3');
+
+        // light signals
+        if (matchedIds.has('u2') === false) SIGNAL_BANK.find((s) => s.id === 'disclaimer').lit = true;
+        if (matchedIds.has('u7') === false) {
+          SIGNAL_BANK.find((s) => s.id === 'example').lit = true;
+          SIGNAL_BANK.find((s) => s.id === 'eval').lit = true;
+        }
+        if (repairOk) SIGNAL_BANK.find((s) => s.id === 'repair').lit = true;
+        if (matchedIds.has('u9') === false) SIGNAL_BANK.find((s) => s.id === 'closing').lit = true;
+
+        CLIP.signals.forEach((s) => {
+          const bank = SIGNAL_BANK.find((b) => b.id === s.id);
+          s.hit = !!(bank && bank.lit);
+        });
+
+        const checkin = completeness >= 0.6 && junkPicked < disposable.length && keptGood >= 1;
+
+        return {
+          completeness,
+          restraint,
+          gateFail,
+          matchedIds,
+          junkPicked,
+          junkTotal: disposable.length,
+          requiredHit: required.filter((u) => matchedIds.has(u.id)).length,
+          requiredTotal: required.length,
+          usefulHit: useful.filter((u) => matchedIds.has(u.id)).length,
+          keptAll,
+          keptGood,
+          repairWrong,
+          repairOk,
+          checkin,
+          denomExtras
+        };
+      }
+
+      function renderScore() {
+        const s = state.scores || (state.scores = computeScores());
+        $('#sc-comp').textContent = Math.round(s.completeness * 100) + '%';
+        $('#bar-comp').style.width = Math.round(s.completeness * 100) + '%';
+        $('#sc-comp-note').textContent =
+          '记到了 ' +
+          s.requiredHit +
+          ' 个必需中的 ' +
+          s.requiredTotal +
+          ' 个' +
+          (s.usefulHit ? ' + 有用 ' + s.usefulHit + ' 条' : '');
+
+        if (s.gateFail) {
+          $('#sc-rest').textContent = '不计分';
+          $('#bar-rest').style.width = '0%';
+          $('#sc-rest-note').textContent = '完整度未达 60% 硬门槛——防刷克制度。';
+          $('#sc-gate').style.display = 'block';
+        } else {
+          $('#sc-rest').textContent = Math.round(s.restraint * 100) + '%';
+          $('#bar-rest').style.width = Math.round(s.restraint * 100) + '%';
+          $('#sc-rest-note').textContent =
+            '你记了 ' +
+            s.keptAll +
+            ' 条，其中 ' +
+            s.junkPicked +
+            ' 条是可丢弃的。分母是「你记了多少」。';
+          $('#sc-gate').style.display = 'none';
+        }
+
+        let check = s.checkin ? '打卡：已达成 ✓' : '打卡：未达成';
+        if (s.repairWrong) check += ' · 自我修正陷阱：你留下了作废的周四';
+        else if (s.repairOk) check += ' · 自我修正：接住了周五';
+        $('#sc-check').textContent = check;
+      }
+
+      function renderOverlay() {
+        const s = state.scores;
+        const box = $('#overlay-lines');
+        box.innerHTML = CLIP.units
+          .filter((u) => !u.hiddenInPool || s.matchedIds.has(u.id))
+          .filter((u) => u.id !== 'u10' || s.matchedIds.has(u.id))
+          .map((u) => {
+            const hit = s.matchedIds.has(u.id);
+            let cls = 'line-item ' + u.tier;
+            if (hit && u.tier !== 'disposable') cls += ' hit';
+            if (hit && u.tier === 'disposable') cls += ' over';
+            const mark = hit ? (u.tier === 'disposable' ? ' · 你记了（可丢）' : ' · 你记了 ✓') : '';
+            return (
+              '<div class="' +
+              cls +
+              '"><div class="tiny muted">' +
+              u.type +
+              mark +
+              '</div>' +
+              u.text +
+              '</div>'
+            );
+          })
+          .join('');
+
+        const needHits = CLIP.units.filter((u) => u.tier === 'required' && s.matchedIds.has(u.id)).length;
+        $('#overlay-summary').textContent =
+          '你记录的：必需 ' +
+          needHits +
+          '/' +
+          s.requiredTotal +
+          ' + 可丢弃 ' +
+          s.junkPicked +
+          ' 条。那一大段费力记下的寒暄/吐槽/作废周四——其实可以直接扔掉。';
+      }
+
+      function renderSignals() {
+        $('#signal-list').innerHTML = CLIP.signals
+          .map((s) => {
+            return (
+              '<div class="panel">' +
+              '<div class="row between"><span class="signal ' +
+              (s.hit ? 'lit' : 'empty') +
+              '">' +
+              (s.hit ? '●' : '○') +
+              ' ' +
+              s.cue +
+              '</span><span class="tiny muted">' +
+              (s.hit ? '你停住了' : '你可能还在记') +
+              '</span></div>' +
+              '<div class="tiny muted" style="margin-top:6px">动作：' +
+              s.action +
+              '</div></div>'
+            );
+          })
+          .join('');
+        $('#signal-bank').innerHTML = SIGNAL_BANK.map(
+          (s) =>
+            '<span class="signal ' +
+            (s.lit ? 'lit' : 'empty') +
+            '">' +
+            (s.lit ? '●' : '○') +
+            ' ' +
+            s.surface +
+            '</span>',
+        ).join('');
+      }
+
+      function renderDone() {
+        const s = state.scores;
+        if (!s) return;
+        $('#done-comp').textContent = Math.round(s.completeness * 100) + '%';
+        if (s.gateFail) {
+          $('#done-rest').textContent = '—';
+          $('#done-title').textContent = '先抓住必需';
+          $('#done-msg').textContent =
+            '完整度不足，克制度不计。什么都不记不是最优策略——硬门槛堵死了这条捷径。';
+        } else {
+          $('#done-rest').textContent = Math.round(s.restraint * 100) + '%';
+          if (s.restraint >= 0.7 && s.completeness >= 0.75) {
+            $('#done-title').textContent = '原来这些都可以不记';
+            $('#done-msg').textContent =
+              '双轴都稳住了。识别冗余会直接释放认知资源给真正重要的内容。';
+          } else if (s.junkPicked >= 3) {
+            $('#done-title').textContent = '记了一堆可丢的';
+            $('#done-msg').textContent =
+              '寒暄、吐槽、免责铺垫都很好懂——所以才想记。克制度惩罚的就是这个习惯。';
+          } else {
+            $('#done-title').textContent = '取舍还在校准';
+            $('#done-msg').textContent =
+              '完整度是约束指标，不追求刷到 100%。主指标看克制度四周能否抬升。';
+          }
+        }
+        $('#done-repair').textContent = s.repairOk
+          ? '接住周五 ✓'
+          : s.repairWrong
+            ? '困在周四'
+            : '未触发';
+      }
+
+      // Events
+      $$('[data-home]').forEach((b) => (b.onclick = () => show('home')));
+      $('#toggle-gate').onclick = () => {
+        state.decodeOk = !state.decodeOk;
+        updateGate();
+      };
+      $$('#mode-toggle button').forEach((btn) => {
+        btn.onclick = () => {
+          $$('#mode-toggle button').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          state.mode = btn.dataset.mode;
+        };
+      });
+      $('#start-btn').onclick = () => startSession();
+      $('#task-ready').onclick = () => beginListen();
+      $('#force-end').onclick = () => {
+        if (!state.finishedAudio) return;
+        if (state.mode === 'free') state.freeText = $('#free-notes').value;
+        state.scores = computeScores();
+        show('score');
+      };
+      $('#to-overlay').onclick = () => show('overlay');
+      $('#back-score').onclick = () => show('score');
+      $('#to-signals').onclick = () => show('signals');
+      $('#finish-btn').onclick = () => show('done');
+
+      updateGate();
+    })();
+  </script>
+</body>
+</html>
